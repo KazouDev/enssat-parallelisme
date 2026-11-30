@@ -65,3 +65,29 @@ Le programme mesuré doit afficher une ligne de la forme `Temps de calcul X ms`.
 | TP | Sujet |
 |----|-------|
 | [TP1](TP1/) | Réhaussement de contraste d'image (PGM) |
+| [RehaussementSSEAVX](RehaussementSSEAVX/) | Réhaussement avec AVX (float, short, char) |
+| [OpenMP](OpenMP/) | Réhaussement multi-thread avec OpenMP |
+| [CUDA](CUDA/) | Réhaussement sur GPU avec CUDA |
+
+## Utilisation (CUDA)
+
+Sur une machine avec un GPU NVIDIA (`nvcc` et `nvidia-smi` disponibles) :
+
+```bash
+cd CUDA
+nvcc -O2 src/rehaussement_cuda.cu -o rehaussement_cuda
+./rehaussement_cuda data/MontagneFoncee.pgm          # 256 threads par bloc
+./rehaussement_cuda data/MontagneFoncee.pgm 512      # autre taille de bloc
+python3 ../tools/benchmark.py -i "./rehaussement_cuda data/MontagneFoncee.pgm" -n 100 -t cuda_montagne --no-show
+```
+
+`Temps de calcul` = transferts CPU↔GPU + kernels (comparaison honnête avec le CPU) ;
+le détail (transferts, kernel min/max, kernel d'étalement, kernels seuls) est aussi affiché.
+
+Vérification : le résultat doit être identique à la version séquentielle.
+
+```bash
+gcc -O2 ../TP1/src/rehaussement.c -o rehaussement
+./rehaussement data/MontagneFoncee.pgm
+cmp data/MontagneFoncee.pgm_new.pgm data/MontagneFoncee.pgm_cuda.pgm && echo identique
+```

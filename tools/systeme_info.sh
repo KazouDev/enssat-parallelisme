@@ -60,6 +60,18 @@ mkdir -p "$(dirname "$OUTPUT")"
     g++ --version | head -n 1
     echo ""
 
+    if command -v nvidia-smi > /dev/null 2>&1; then
+        echo "========== GPU =========="
+        nvidia-smi --query-gpu=name,driver_version,memory.total,clocks.max.sm,clocks.max.mem --format=csv
+        echo ""
+    fi
+
+    if command -v nvcc > /dev/null 2>&1; then
+        echo "========== CUDA =========="
+        nvcc --version | tail -n 2
+        echo ""
+    fi
+
     if [ "$(uname)" != "Darwin" ]; then
         echo "========== OPTIONS CPU =========="
         lscpu | grep -E 'Flags:|Vulnerability' | head -n 1

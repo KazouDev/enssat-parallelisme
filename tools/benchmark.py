@@ -49,8 +49,18 @@ def infos_pc():
             systeme = ligne.split("=", 1)[1].strip('"') + f" (noyau {platform.release()})"
             break
 
+    gpu = "aucun"
+    try:
+        sortie = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+                                capture_output=True, text=True)
+        if sortie.returncode == 0 and sortie.stdout.strip():
+            gpu = sortie.stdout.strip().splitlines()[0]
+    except OSError:
+        pass
+
     return {
         "Processeur": processeur,
+        "GPU": gpu,
         "Cœurs physiques": len(coeurs) if coeurs else "inconnu",
         "Threads (cœurs logiques)": os.cpu_count(),
         "RAM": ram,
@@ -141,6 +151,7 @@ infos = infos_pc()
 resume_pc = (
     f"{infos['Processeur']} | {infos['Cœurs physiques']} cœurs / {infos['Threads (cœurs logiques)']} threads | "
     f"RAM {infos['RAM']} | {infos['OS']} | OMP_NUM_THREADS={infos['OMP_NUM_THREADS']}"
+    + (f" | GPU {infos['GPU']}" if infos["GPU"] != "aucun" else "")
 )
 plt.figtext(0.5, 0.01, resume_pc, ha="center", fontsize=8, color="gray")
 plt.tight_layout(rect=(0, 0.04, 1, 1))

@@ -6,6 +6,7 @@ Réalisé par LEVACHER Ethan en IAI3 dans le cadre des cours de Processeurs pour
 
 - [Méthodologie commune](#méthodologie-commune)
 - [TP1 — Réhaussement d'image](#tp1--réhaussement-dimage)
+- [CUDA — Réhaussement sur GPU](#cuda--réhaussement-sur-gpu)
 
 ---
 
@@ -100,3 +101,77 @@ Comme on peut le voir, toute la gestion des threads (création, répartition du 
 
 Dans notre cas, nous parallélisons les deux parties du programme : la recherche du min et du max (avec `reduction`), puis le rehaussement lui-même (avec un simple `parallel for`). Dans les deux cas, il s'agit de boucles `for` dont chaque itération est indépendante des autres.
 
+---
+
+## CUDA — Réhaussement sur GPU
+
+Code : [`CUDA/src/rehaussement_cuda.cu`](CUDA/src/rehaussement_cuda.cu)
+
+Après AVX (plusieurs pixels par instruction) et OpenMP (plusieurs cœurs du CPU), nous déportons
+le traitement sur la carte graphique avec CUDA. Un GPU possède des milliers de cœurs simples :
+au lieu de répartir l'image entre une dizaine de threads, on lance **un thread par pixel**.
+
+### Organisation du programme
+
+Le GPU a sa propre mémoire. Le programme se déroule donc en 4 étapes :
+
+1. copie de l'image du CPU vers le GPU (`cudaMemcpy`) ;
+2. kernel `kernel_min_max` : recherche du minimum et du maximum ;
+3. kernel `kernel_etalement` : calcul du nouveau pixel ;
+4. copie du résultat du GPU vers le CPU.
+
+Comme pour la version AVX `char`, l'image est d'abord copiée dans un tableau 1D contigu
+d'`unsigned char` : 1 octet par pixel, donc 4 fois moins de données à transférer qu'avec des `int`.
+
+Les threads sont regroupés en **blocs** (256 threads par défaut, modifiable en 2ᵉ argument).
+Pour une image de `n` pixels, on lance `(n + 255) / 256` blocs ; chaque thread calcule son indice
+`i = blockIdx.x * blockDim.x + threadIdx.x` et ne fait rien si `i ≥ n`.
+
+### Recherche du min et du max (réduction)
+
+C'est la seule partie qui n'est pas indépendante d'un pixel à l'autre. Sur CPU, OpenMP
+s'en chargeait avec `reduction(min:min)` ; sur GPU, on l'écrit nous-mêmes :
+
+- chaque thread copie son pixel dans la **mémoire partagée** du bloc (rapide, commune aux threads d'un bloc) ;
+- réduction **en arbre** : à chaque étape la moitié des threads compare sa case avec celle située
+  `pas` cases plus loin, puis `__syncthreads()` attend tout le bloc. Après log₂(256) = 8 étapes,
+  la case 0 contient le min (et le max) du bloc ;
+- le thread 0 de chaque bloc met à jour le résultat global avec `atomicMin` / `atomicMax`.
+  L'opération atomique joue le même rôle que la clause `reduction` : sans elle, plusieurs blocs
+  écriraient en même temps dans la même case.
+
+Le min et le max restent dans la mémoire du GPU : le second kernel les lit directement, sans
+aller-retour vers le CPU entre les deux kernels.
+
+### Étalement
+
+Chaque thread applique la même formule que la version séquentielle
+(`(int)((pixel − min) × facteur)` avec un `float`) : le résultat est **identique au pixel près**
+(vérifiable avec `cmp`), contrairement aux versions AVX `short`/`char` qui utilisent la virgule fixe.
+
+### Mesure du temps
+
+Les temps sont mesurés avec des événements CUDA (`cudaEvent`, macros de `GPUExecMeasurements.h`).
+Le programme affiche séparément les transferts et les kernels. La valeur `Temps de calcul`, utilisée
+par `benchmark.py`, est le **total transferts compris** : c'est ce qui se compare honnêtement aux
+versions CPU, puisque l'image est en mémoire centrale au départ. Les `cudaMalloc` et la création du
+contexte CUDA (plusieurs dizaines de ms au premier appel) sont faits avant la mesure, comme
+l'allocation de l'image dans les versions CPU.
+
+### Environnement de test
+
+*À compléter avec `CUDA/results/<test>/system_info.txt` (section GPU / CUDA).*
+
+### Résultats
+
+*À compléter après `benchmark.py`.*
+
+| Image | Exécutions | Moyenne | Écart-type | Min | Max |
+|-------|-----------:|--------:|-----------:|----:|----:|
+| image1.pgm | 100 | | | | |
+| MontagneFoncee.pgm | 100 | | | | |
+
+À attendre : le traitement ne fait que quelques opérations par pixel, et nos images sont petites
+(221×221 et 640×480). Les kernels seuls devraient être très rapides, mais le temps total risque
+d'être dominé par les transferts CPU↔GPU et le lancement des kernels : le GPU ne devient
+intéressant que sur de grandes images ou des traitements plus lourds.
