@@ -21,9 +21,9 @@
 #define BILLION  1000000000L
 #define ClockMesure_Sec "Temps de calcul %2.9f s\n",(( stop.tv_sec - start.tv_sec )+ (stop.tv_nsec - start.tv_nsec )/(double)BILLION) 
 
-#define ClockMesure_m_Sec "Temps de calcul %2.6f ms\n",(( stop.tv_sec - start.tv_sec )+ (stop.tv_nsec - start.tv_nsec )/(double)BILLION*1000) 
+#define ClockMesure_m_Sec "Temps de calcul %2.6f ms\n",(( stop.tv_sec - start.tv_sec )*1000.0 + (stop.tv_nsec - start.tv_nsec )/1000000.0)
 
-#define ClockMesure_u_Sec "Temps de calcul %2.3f us\n",(( stop.tv_sec - start.tv_sec )+ (stop.tv_nsec - start.tv_nsec )/(double)BILLION*1000000) 
+#define ClockMesure_u_Sec "Temps de calcul %2.3f us\n",(( stop.tv_sec - start.tv_sec )*1000000.0 + (stop.tv_nsec - start.tv_nsec )/1000.0)
 
 /*==============================================================================*/
 /* Constantes et macros utiles                                                  */

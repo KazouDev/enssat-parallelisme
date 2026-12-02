@@ -154,24 +154,71 @@ Chaque thread applique la même formule que la version séquentielle
 Les temps sont mesurés avec des événements CUDA (`cudaEvent`, macros de `GPUExecMeasurements.h`).
 Le programme affiche séparément les transferts et les kernels. La valeur `Temps de calcul`, utilisée
 par `benchmark.py`, est le **total transferts compris** : c'est ce qui se compare honnêtement aux
-versions CPU, puisque l'image est en mémoire centrale au départ. Les `cudaMalloc` et la création du
-contexte CUDA (plusieurs dizaines de ms au premier appel) sont faits avant la mesure, comme
-l'allocation de l'image dans les versions CPU.
+versions CPU, puisque l'image est en mémoire centrale au départ.
+
+Deux coûts uniques sont exclus de la mesure, comme l'allocation de l'image dans les versions CPU :
+
+- la création du contexte CUDA et les `cudaMalloc` (plusieurs dizaines de ms au premier appel) ;
+- le premier lancement de chaque kernel : depuis CUDA 12, le code d'un kernel n'est chargé sur le GPU
+  qu'à son premier appel (*lazy loading*). Le programme fait donc un tour « à vide » non mesuré des deux
+  kernels avant la mesure ; sans cela, le kernel min/max paraîtrait bien plus lent qu'il ne l'est.
+
+### Protocole de test
+
+Tous les tests sont lancés par [`CUDA/run_tests.sh`](CUDA/run_tests.sh), sur la machine équipée du GPU.
+Les versions CPU (séquentielle, AVX `char`, OpenMP) sont **recompilées et relancées sur cette même
+machine** : comparer un GPU à des mesures CPU faites sur un autre PC n'aurait pas de sens.
+
+1. **Vérification** : le résultat CUDA est comparé octet par octet (`cmp`) au résultat séquentiel.
+2. **Taille d'image** : nos deux images sont petites (221×221 et 640×480). Pour voir à partir de quand le
+   GPU devient rentable, `MontagneFoncee` est agrandie ×2, ×4 et ×6 (plus proche voisin,
+   [`tools/agrandir_pgm.py`](tools/agrandir_pgm.py)) : 1280×960, 2560×1920 et 3840×2880 pixels.
+   Les valeurs des pixels, donc le min et le max, ne changent pas.
+3. **Comparaison des versions** : séquentielle, AVX `char`, OpenMP et CUDA (256 threads/bloc), 100 exécutions
+   chacune, sur les 5 images. Pour CUDA on relève séparément le total, les kernels seuls et les deux transferts.
+4. **Threads par bloc** : temps des kernels seuls sur l'image ×6 pour 32, 64, 128, 256, 512 et 1024 threads/bloc.
 
 ### Environnement de test
 
-*À compléter avec `CUDA/results/<test>/system_info.txt` (section GPU / CUDA).*
+*À compléter avec `CUDA/results/gpu_info.txt` et un `system_info.txt`.*
 
-### Résultats
+- GPU :
+- Pilote / CUDA :
+- Processeur, RAM, OS :
+- Compilateurs : nvcc …, gcc …
 
-*À compléter après `benchmark.py`.*
+### Vérification
 
-| Image | Exécutions | Moyenne | Écart-type | Min | Max |
-|-------|-----------:|--------:|-----------:|----:|----:|
-| image1.pgm | 100 | | | | |
-| MontagneFoncee.pgm | 100 | | | | |
+*À compléter avec `CUDA/results/verification.txt`.*
 
-À attendre : le traitement ne fait que quelques opérations par pixel, et nos images sont petites
-(221×221 et 640×480). Les kernels seuls devraient être très rapides, mais le temps total risque
-d'être dominé par les transferts CPU↔GPU et le lancement des kernels : le GPU ne devient
-intéressant que sur de grandes images ou des traitements plus lourds.
+### Comparaison des versions
+
+Moyennes sur 100 exécutions (ms) :
+
+| Image | Pixels | Séquentiel | AVX char | OpenMP | CUDA total | CUDA kernels seuls |
+|-------|-------:|-----------:|---------:|-------:|-----------:|-------------------:|
+| image1 | 48 841 | | | | | |
+| MontagneFoncee | 307 200 | | | | | |
+| ×2 | 1 228 800 | | | | | |
+| ×4 | 4 915 200 | | | | | |
+| ×6 | 11 059 200 | | | | | |
+
+### Décomposition du temps CUDA
+
+| Image | CPU → GPU | Kernels | GPU → CPU | Part des transferts |
+|-------|----------:|--------:|----------:|--------------------:|
+| image1 | | | | |
+| MontagneFoncee | | | | |
+| ×2 | | | | |
+| ×4 | | | | |
+| ×6 | | | | |
+
+### Influence du nombre de threads par bloc
+
+| Threads/bloc | 32 | 64 | 128 | 256 | 512 | 1024 |
+|--------------|---:|---:|----:|----:|----:|-----:|
+| Kernels seuls (ms, image ×6) | | | | | | |
+
+### Analyse
+
+*À rédiger avec les résultats.*

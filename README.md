@@ -56,6 +56,7 @@ python3 ../tools/benchmark.py -i "./a.out data/image1.pgm" -n 100 -o results -t 
 | `-n`, `--runs` | nombre d'exécutions |
 | `-o`, `--output` | dossier des résultats (défaut : `results`) |
 | `-t`, `--name` | nom du test → crée `<output>/<name>/` avec `<name>.csv`, `<name>.png`, `stats.txt` et `system_info.txt` |
+| `-m`, `--motif` | début de la ligne à lire (défaut : `Temps de calcul`) |
 | `--no-show` | n'ouvre pas la fenêtre du graphique |
 
 Le programme mesuré doit afficher une ligne de la forme `Temps de calcul X ms`.
@@ -74,20 +75,25 @@ Le programme mesuré doit afficher une ligne de la forme `Temps de calcul X ms`.
 Sur une machine avec un GPU NVIDIA (`nvcc` et `nvidia-smi` disponibles) :
 
 ```bash
+source .venv/bin/activate          # matplotlib
 cd CUDA
+./run_tests.sh                     # campagne complète, N=100 (N=30 ./run_tests.sh pour aller plus vite)
+```
+
+Le script compile les versions séquentielle, AVX, OpenMP et CUDA, génère des images agrandies
+(`data/grandes/`, non versionnées), vérifie que CUDA donne le même résultat que le séquentiel,
+puis remplit `CUDA/results/` (un dossier par test + `recap.txt`, `verification.txt`, `gpu_info.txt`).
+
+Lancement manuel :
+
+```bash
 nvcc -O2 src/rehaussement_cuda.cu -o rehaussement_cuda
 ./rehaussement_cuda data/MontagneFoncee.pgm          # 256 threads par bloc
 ./rehaussement_cuda data/MontagneFoncee.pgm 512      # autre taille de bloc
 python3 ../tools/benchmark.py -i "./rehaussement_cuda data/MontagneFoncee.pgm" -n 100 -t cuda_montagne --no-show
+python3 ../tools/benchmark.py -i "./rehaussement_cuda data/MontagneFoncee.pgm" -n 100 -t kernels_montagne -m "Kernels seuls" --no-show
 ```
 
 `Temps de calcul` = transferts CPU↔GPU + kernels (comparaison honnête avec le CPU) ;
-le détail (transferts, kernel min/max, kernel d'étalement, kernels seuls) est aussi affiché.
-
-Vérification : le résultat doit être identique à la version séquentielle.
-
-```bash
-gcc -O2 ../TP1/src/rehaussement.c -o rehaussement
-./rehaussement data/MontagneFoncee.pgm
-cmp data/MontagneFoncee.pgm_new.pgm data/MontagneFoncee.pgm_cuda.pgm && echo identique
-```
+le détail (transferts, kernel min/max, kernel d'étalement, kernels seuls) est aussi affiché,
+et `-m "<début de ligne>"` permet à `benchmark.py` de mesurer n'importe laquelle de ces lignes.

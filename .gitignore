@@ -7,3 +7,8 @@ __pycache__/
 
 
 .DS_Store
+
+# CUDA : binaires, grandes images et sorties générées
+CUDA/bin/
+CUDA/data/grandes/
+CUDA/data/*.pgm_*.pgm

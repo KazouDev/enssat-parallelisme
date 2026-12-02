@@ -74,6 +74,8 @@ parser.add_argument("-i", "--input", required=True, help="commande à exécuter 
 parser.add_argument("-n", "--runs", type=int, required=True, help="nombre d'exécutions")
 parser.add_argument("-o", "--output", default="results", help="dossier des résultats (défaut : results) ; le test va dans <output>/<name>/")
 parser.add_argument("-t", "--name", required=True, help="nom du test : nom du sous-dossier et des fichiers")
+parser.add_argument("-m", "--motif", default="Temps de calcul",
+                    help="début de la ligne contenant le temps (défaut : 'Temps de calcul') ; le nombre lu est celui avant ' ms'")
 parser.add_argument("--no-show", action="store_true", help="ne pas ouvrir la fenêtre du graphique")
 args = parser.parse_args()
 
@@ -99,12 +101,12 @@ for i in range(args.runs):
 
     temps_ms = None
     for ligne in resultat.stdout.splitlines():
-        if ligne.startswith("Temps de calcul") and ligne.endswith(" ms"):
-            temps_ms = float(ligne.split()[3])
+        if ligne.startswith(args.motif) and ligne.endswith(" ms"):
+            temps_ms = float(ligne.split()[-2])
             break
 
     if temps_ms is None:
-        print("Temps de calcul introuvable")
+        print(f"Ligne '{args.motif} ... ms' introuvable")
         sys.exit(1)
 
     temps.append(temps_ms)
@@ -116,6 +118,7 @@ ecart_type = statistics.stdev(temps) if len(temps) > 1 else 0
 stats = (
     f"Test : {args.name}\n"
     f"Commande : {args.input}\n"
+    f"Mesure : {args.motif}\n"
     f"Date : {datetime.now():%Y-%m-%d %H:%M:%S}\n"
     f"Exécutions : {len(temps)}\n"
     f"\n"

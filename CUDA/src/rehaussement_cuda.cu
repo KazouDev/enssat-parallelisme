@@ -271,8 +271,15 @@ int main(int argc, char **argv) {
     CHECK_CUDA(cudaMalloc((void **)&d_out, taille));
     CHECK_CUDA(cudaMalloc((void **)&d_min_max, 2 * sizeof(int)));
 
-    /* Le premier appel CUDA crée le contexte, ce qui prend plusieurs dizaines de ms :
-       on le force ici pour qu'il ne fausse pas la mesure. */
+    /* Le premier appel CUDA crée le contexte, ce qui prend plusieurs dizaines de ms,
+       et le premier lancement de chaque kernel charge son code sur le GPU
+       (chargement paresseux, par défaut depuis CUDA 12). On fait donc un tour
+       "à vide" non mesuré pour que ces coûts uniques ne faussent pas la mesure. */
+    CHECK_CUDA(cudaMemset(d_in, 0, taille));
+    CHECK_CUDA(cudaMemcpy(d_min_max, min_max_init, 2 * sizeof(int), cudaMemcpyHostToDevice));
+    kernel_min_max<<<blocs, threads, 2 * threads * sizeof(int)>>>(d_in, n, d_min_max);
+    kernel_etalement<<<blocs, threads>>>(d_in, d_out, n, d_min_max);
+    CHECK_CUDA(cudaGetLastError());
     CHECK_CUDA(cudaDeviceSynchronize());
 
     float tps_h2d, tps_min_max, tps_etalement, tps_d2h;
