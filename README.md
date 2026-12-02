@@ -70,23 +70,38 @@ Le programme mesuré doit afficher une ligne de la forme `Temps de calcul X ms`.
 | [OpenMP](OpenMP/) | Réhaussement multi-thread avec OpenMP |
 | [CUDA](CUDA/) | Réhaussement sur GPU avec CUDA |
 
-## Utilisation (CUDA)
+## Campagne de mesures complète (machine de référence)
 
-Sur une machine avec un GPU NVIDIA (`nvcc` et `nvidia-smi` disponibles) :
+Toutes les mesures du rapport sont faites sur une seule machine, équipée d'un GPU NVIDIA,
+pour que les versions soient directement comparables. Depuis la racine du dépôt :
 
 ```bash
 source .venv/bin/activate          # matplotlib
-cd CUDA
-./run_tests.sh                     # campagne complète, N=100 (N=30 ./run_tests.sh pour aller plus vite)
+./run_tests.sh                     # N=100 (N=30 ./run_tests.sh pour aller plus vite)
+git add -A && git commit -m "mesures machine GPU" && git push
 ```
 
-Le script compile les versions séquentielle, AVX, OpenMP et CUDA, génère des images agrandies
-(`data/grandes/`, non versionnées), vérifie que CUDA donne le même résultat que le séquentiel,
-puis remplit `CUDA/results/` (un dossier par test + `recap.txt`, `verification.txt`, `gpu_info.txt`).
+Le script compile toutes les versions (séquentielle, AVX float/short/char, OpenMP, CUDA) dans `bin/`,
+génère une grande image (3840×2880, non versionnée), vérifie que CUDA donne le même résultat que le
+séquentiel, puis mesure chaque version sur les 3 images. Il fait aussi varier le nombre de threads OpenMP
+et le nombre de threads par bloc CUDA.
 
-Lancement manuel :
+| Résultats | Contenu |
+|-----------|---------|
+| `TP1/results/machine_gpu/` | séquentiel |
+| `RehaussementSSEAVX/results/machine_gpu/` | AVX float, short, char |
+| `OpenMP/results/machine_gpu/` | OpenMP, et `threads_<n>/` |
+| `CUDA/results/` | CUDA, `blocs_<n>/`, `verification.txt`, `cuda_detail.txt` |
+| `resultats_recap.txt` | toutes les moyennes |
+
+Les anciens résultats (autres machines) restent dans `results/` et ne sont pas modifiés.
+
+## Utilisation (CUDA)
+
+Lancement manuel d'une seule version :
 
 ```bash
+cd CUDA
 nvcc -O2 src/rehaussement_cuda.cu -o rehaussement_cuda
 ./rehaussement_cuda data/MontagneFoncee.pgm          # 256 threads par bloc
 ./rehaussement_cuda data/MontagneFoncee.pgm 512      # autre taille de bloc

@@ -7,6 +7,7 @@ Réalisé par LEVACHER Ethan en IAI3 dans le cadre des cours de Processeurs pour
 - [Méthodologie commune](#méthodologie-commune)
 - [TP1 — Réhaussement d'image](#tp1--réhaussement-dimage)
 - [CUDA — Réhaussement sur GPU](#cuda--réhaussement-sur-gpu)
+- [Comparaison globale](#comparaison-globale)
 
 ---
 
@@ -20,6 +21,36 @@ et les graphiques sont dans le dossier `results/` de chaque TP.
 La configuration de la machine est relevée au moment des mesures avec
 [`tools/systeme_info.sh`](tools/systeme_info.sh).
 
+### Machine de référence
+
+Pour que toutes les versions soient comparables entre elles, **toutes les mesures de ce rapport sont
+refaites sur une même machine**, équipée d'un GPU NVIDIA (indispensable pour CUDA). Elles sont lancées
+d'un coup par [`run_tests.sh`](run_tests.sh) et rangées dans `<TP>/results/machine_gpu/`
+(`CUDA/results/` pour CUDA). Les mesures faites auparavant sur d'autres PC sont conservées dans
+`results/` mais ne servent pas aux comparaisons.
+
+*À compléter avec un `system_info.txt` de `machine_gpu/`.*
+
+- Processeur :
+- RAM :
+- GPU :
+- OS :
+- Compilateurs : gcc …, nvcc …
+
+### Images de test
+
+Toutes les versions traitent les mêmes images :
+
+| Image | Taille | Pixels |
+|-------|-------:|-------:|
+| `image1.pgm` | 221×221 | 48 841 |
+| `MontagneFoncee.pgm` | 640×480 | 307 200 |
+| Grande image | 3840×2880 | 11 059 200 |
+
+La grande image est `MontagneFoncee` agrandie 6 fois ([`tools/agrandir_pgm.py`](tools/agrandir_pgm.py)) :
+les deux images du TP sont trop petites pour bien voir l'intérêt du parallélisme, en particulier sur GPU.
+Les valeurs des pixels, donc le min et le max, ne changent pas.
+
 ---
 
 ## TP1 — Réhaussement d'image
@@ -30,16 +61,24 @@ Le programme analysé permet le réhaussement de contraste d'image. Pour ce fair
 
 L'idée est de trouver la valeur minimum et maximum des pixels, puis de représenter le minimum par 0 et le maximum par 255, en mettant tous les autres pixels à l'échelle.
 
-### Environnement de test
+### Mesures sur la machine de référence
 
-Les tests de performances ont été réalisés le 02/11/26 sur un PC de l'ENSSAT avec comme caractéristiques
+| Image | Exécutions | Moyenne | Écart-type | Min | Max |
+|-------|-----------:|--------:|-----------:|----:|----:|
+| image1.pgm | 100 | | | | |
+| MontagneFoncee.pgm | 100 | | | | |
+| Grande image | 100 | | | | |
+
+*Graphiques : `TP1/results/machine_gpu/seq_*/`.*
+
+### Premières mesures (autre machine, conservées pour mémoire)
+
+Les premiers tests ont été réalisés le 02/11/26 sur un PC de l'ENSSAT avec comme caractéristiques
 ([détail complet](TP1/results/MontagneFoncee/system_info.txt)) :
 - OS : Linux crook-a-16 7.0.0-38-generic
 - Processeur : Intel(R) Core(TM) Ultra 5 235, 14 cœurs
 - RAM : 15 Gi
 - Compilateur : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
-
-### Performance séquentielle
 
 Pour le fichier `image1.pgm`, sur 100 exécutions, nous obtenons une moyenne de 0.119 ms, avec un écart-type de 0.005 ms. Le temps d'exécution minimum est 0.114 ms et le temps d'exécution maximum est 0.147 ms.
 
@@ -82,6 +121,19 @@ AVX2 n'a pas d'instruction de multiplication sur 8 bits. Nous considérons donc 
 
 Cette représentation est la plus intéressante : elle correspond exactement à la taille d'un pixel et traite le plus de pixels par instruction.
 
+#### Résultats AVX (machine de référence)
+
+Moyennes sur 100 exécutions (ms), accélération par rapport au séquentiel entre parenthèses :
+
+| Version | image1 | MontagneFoncee | Grande image |
+|---------|-------:|---------------:|-------------:|
+| Séquentiel | | | |
+| AVX float (8 pixels) | | | |
+| AVX short (16 pixels) | | | |
+| AVX char (32 pixels) | | | |
+
+*Graphiques : `RehaussementSSEAVX/results/machine_gpu/`.*
+
 ### OpenMP
 
 Après AVX, nous parallélisons notre code avec OpenMP. OpenMP permet de répartir l'exécution d'un programme sur plusieurs threads, de manière simple, grâce à des directives `#pragma`.
@@ -100,6 +152,24 @@ for (int i = 0; i < n; i++)
 Comme on peut le voir, toute la gestion des threads (création, répartition du travail, attente de la fin) se fait automatiquement.
 
 Dans notre cas, nous parallélisons les deux parties du programme : la recherche du min et du max (avec `reduction`), puis le rehaussement lui-même (avec un simple `parallel for`). Dans les deux cas, il s'agit de boucles `for` dont chaque itération est indépendante des autres.
+
+#### Résultats OpenMP (machine de référence)
+
+Moyennes sur 100 exécutions (ms), tous les threads de la machine :
+
+| Version | image1 | MontagneFoncee | Grande image |
+|---------|-------:|---------------:|-------------:|
+| Séquentiel | | | |
+| OpenMP | | | |
+
+Influence du nombre de threads (`OMP_NUM_THREADS`, grande image) :
+
+| Threads | 1 | 2 | 4 | 8 | max |
+|---------|--:|--:|--:|--:|----:|
+| Temps moyen (ms) | | | | | |
+| Accélération / 1 thread | | | | | |
+
+*Graphiques : `OpenMP/results/machine_gpu/`.*
 
 ---
 
@@ -163,61 +233,53 @@ Deux coûts uniques sont exclus de la mesure, comme l'allocation de l'image dans
   qu'à son premier appel (*lazy loading*). Le programme fait donc un tour « à vide » non mesuré des deux
   kernels avant la mesure ; sans cela, le kernel min/max paraîtrait bien plus lent qu'il ne l'est.
 
-### Protocole de test
-
-Tous les tests sont lancés par [`CUDA/run_tests.sh`](CUDA/run_tests.sh), sur la machine équipée du GPU.
-Les versions CPU (séquentielle, AVX `char`, OpenMP) sont **recompilées et relancées sur cette même
-machine** : comparer un GPU à des mesures CPU faites sur un autre PC n'aurait pas de sens.
-
-1. **Vérification** : le résultat CUDA est comparé octet par octet (`cmp`) au résultat séquentiel.
-2. **Taille d'image** : nos deux images sont petites (221×221 et 640×480). Pour voir à partir de quand le
-   GPU devient rentable, `MontagneFoncee` est agrandie ×2, ×4 et ×6 (plus proche voisin,
-   [`tools/agrandir_pgm.py`](tools/agrandir_pgm.py)) : 1280×960, 2560×1920 et 3840×2880 pixels.
-   Les valeurs des pixels, donc le min et le max, ne changent pas.
-3. **Comparaison des versions** : séquentielle, AVX `char`, OpenMP et CUDA (256 threads/bloc), 100 exécutions
-   chacune, sur les 5 images. Pour CUDA on relève séparément le total, les kernels seuls et les deux transferts.
-4. **Threads par bloc** : temps des kernels seuls sur l'image ×6 pour 32, 64, 128, 256, 512 et 1024 threads/bloc.
-
-### Environnement de test
-
-*À compléter avec `CUDA/results/gpu_info.txt` et un `system_info.txt`.*
-
-- GPU :
-- Pilote / CUDA :
-- Processeur, RAM, OS :
-- Compilateurs : nvcc …, gcc …
-
 ### Vérification
 
 *À compléter avec `CUDA/results/verification.txt`.*
 
-### Comparaison des versions
+### Résultats (machine de référence)
 
-Moyennes sur 100 exécutions (ms) :
+| Image | Exécutions | Moyenne | Écart-type | Min | Max |
+|-------|-----------:|--------:|-----------:|----:|----:|
+| image1.pgm | 100 | | | | |
+| MontagneFoncee.pgm | 100 | | | | |
+| Grande image | 100 | | | | |
 
-| Image | Pixels | Séquentiel | AVX char | OpenMP | CUDA total | CUDA kernels seuls |
-|-------|-------:|-----------:|---------:|-------:|-----------:|-------------------:|
-| image1 | 48 841 | | | | | |
-| MontagneFoncee | 307 200 | | | | | |
-| ×2 | 1 228 800 | | | | | |
-| ×4 | 4 915 200 | | | | | |
-| ×6 | 11 059 200 | | | | | |
+*Graphiques : `CUDA/results/cuda_*/`.*
 
-### Décomposition du temps CUDA
+### Où passe le temps sur le GPU ?
 
-| Image | CPU → GPU | Kernels | GPU → CPU | Part des transferts |
-|-------|----------:|--------:|----------:|--------------------:|
-| image1 | | | | |
-| MontagneFoncee | | | | |
-| ×2 | | | | |
-| ×4 | | | | |
-| ×6 | | | | |
+Détail d'une exécution (`CUDA/results/cuda_detail.txt`) :
 
-### Influence du nombre de threads par bloc
+| Image | Copie CPU → GPU | Kernels | Copie GPU → CPU |
+|-------|----------------:|--------:|----------------:|
+| image1 | | | |
+| MontagneFoncee | | | |
+| Grande image | | | |
+
+### Nombre de threads par bloc
 
 | Threads/bloc | 32 | 64 | 128 | 256 | 512 | 1024 |
 |--------------|---:|---:|----:|----:|----:|-----:|
-| Kernels seuls (ms, image ×6) | | | | | | |
+| Temps moyen (ms, grande image) | | | | | | |
+
+---
+
+## Comparaison globale
+
+Toutes les versions, mesurées sur la machine de référence. Moyennes sur 100 exécutions (ms),
+accélération par rapport au séquentiel entre parenthèses :
+
+| Version | image1 | MontagneFoncee | Grande image |
+|---------|-------:|---------------:|-------------:|
+| Séquentiel | | | |
+| AVX float | | | |
+| AVX short | | | |
+| AVX char | | | |
+| OpenMP | | | |
+| CUDA (copies comprises) | | | |
+
+Récapitulatif brut : [`resultats_recap.txt`](resultats_recap.txt).
 
 ### Analyse
 

@@ -8,7 +8,7 @@ __pycache__/
 
 .DS_Store
 
-# CUDA : binaires, grandes images et sorties générées
-CUDA/bin/
+# Binaires de run_tests.sh, grandes images et sorties générées
+bin/
 CUDA/data/grandes/
 CUDA/data/*.pgm_*.pgm
