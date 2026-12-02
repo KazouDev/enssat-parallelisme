@@ -20,6 +20,15 @@ N="${N:-100}"
 BENCH="python3 ../tools/benchmark.py --no-show -n $N -o results"
 mkdir -p bin results data/grandes
 
+# nvcc n'est souvent pas dans le PATH : on le cherche aux emplacements habituels
+if ! command -v nvcc > /dev/null 2>&1; then
+    for d in /usr/local/cuda/bin /usr/local/cuda-*/bin /opt/cuda/bin; do
+        [ -x "$d/nvcc" ] && export PATH="$d:$PATH" && break
+    done
+fi
+command -v nvcc > /dev/null 2>&1 || { echo "nvcc introuvable : indique son dossier, ex. PATH=/chemin/cuda/bin:\$PATH ./run_tests.sh"; exit 1; }
+echo "nvcc : $(command -v nvcc)"
+
 echo "===== 1. Compilation ====="
 nvcc -O2 src/rehaussement_cuda.cu -o bin/cuda
 gcc -O2 ../TP1/src/rehaussement.c -o bin/seq 2>/dev/null
