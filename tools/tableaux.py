@@ -191,18 +191,12 @@ fig.tight_layout()
 fig.savefig(dossier_png / "comparaison_versions.png", dpi=150)
 
 fig, ax = plt.subplots(figsize=(7, 4.5))
-xs = [n for n, _ in threads]
-accelerations = [threads[0][1] / t for _, t in threads]
-ax.plot(xs, xs, color="#9c9c9c", linestyle="--", linewidth=1.5, label="Accélération idéale")
-ax.plot(xs, accelerations, color=BLEU, marker="o", markersize=8, linewidth=2, label="OpenMP mesuré")
-for x, y in zip(xs, accelerations):
-    ax.annotate(f"×{y:.2f}", (x, y), xytext=(0, -18), textcoords="offset points", ha="center")
-ax.set_ylim(0, max(xs + accelerations) * 1.08)
-ax.set_xticks(xs)
+barres = ax.bar([str(n) for n, _ in threads], [t for _, t in threads], color=BLEU, width=0.5)
+ax.bar_label(barres, [f"{t:.2f} ms\n(×{threads[0][1] / t:.2f})" for _, t in threads], padding=3, color=ENCRE)
+ax.set_ylim(0, max(t for _, t in threads) * 1.18)
 ax.set_xlabel("Nombre de threads")
-ax.set_ylabel("Accélération par rapport à 1 thread")
-ax.set_title("OpenMP : accélération selon le nombre de threads (grande image)")
-ax.legend(frameon=False)
+ax.set_ylabel("Temps moyen (ms)")
+ax.set_title("OpenMP : influence du nombre de threads (grande image)")
 habiller(ax, "y")
 fig.tight_layout()
 fig.savefig(dossier_png / "openmp_threads.png", dpi=150)
