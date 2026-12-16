@@ -65,23 +65,25 @@ Build cuda_13.2.r13.2/compiler.37953736_0
 |---|---:|---:|---:|---:|---:|
 | image1 | 100 | 0.055 ms | 0.002 ms | 0.055 ms | 0.075 ms |
 | MontagneFoncee | 100 | 0.339 ms | 0.002 ms | 0.335 ms | 0.344 ms |
+| Ordinateur 1970 | 100 | 1.934 ms | 0.006 ms | 1.924 ms | 1.947 ms |
 | Grande image | 100 | 12.067 ms | 0.072 ms | 12.023 ms | 12.752 ms |
+| Paysage | 100 | 17.215 ms | 0.799 ms | 16.954 ms | 23.847 ms |
 
 ## Résultats AVX
 
-| Version | image1 | MontagneFoncee | Grande image |
-|---|---:|---:|---:|
-| Séquentiel | 0.055 | 0.339 | 12.067 |
-| AVX float | 0.006 (×9.78) | 0.042 (×8.00) | 3.515 (×3.43) |
-| AVX short | 0.003 (×18.20) | 0.021 (×16.06) | 1.793 (×6.73) |
-| AVX char | 0.002 (×28.01) | 0.010 (×34.50) | 0.796 (×15.15) |
+| Version | image1 | MontagneFoncee | Ordinateur 1970 | Grande image | Paysage |
+|---|---:|---:|---:|---:|---:|
+| Séquentiel | 0.055 | 0.339 | 1.934 | 12.067 | 17.215 |
+| AVX float | 0.006 (×9.78) | 0.042 (×8.00) | 0.468 (×4.13) | 3.515 (×3.43) | 5.212 (×3.30) |
+| AVX short | 0.003 (×18.20) | 0.021 (×16.06) | 0.145 (×13.30) | 1.793 (×6.73) | 3.401 (×5.06) |
+| AVX char | 0.002 (×28.01) | 0.010 (×34.50) | 0.065 (×29.79) | 0.796 (×15.15) | 1.621 (×10.62) |
 
 ## Résultats OpenMP
 
-| Version | image1 | MontagneFoncee | Grande image |
-|---|---:|---:|---:|
-| Séquentiel | 0.055 | 0.339 | 12.067 |
-| OpenMP | 1.713 (×0.03) | 2.333 (×0.15) | 4.594 (×2.63) |
+| Version | image1 | MontagneFoncee | Ordinateur 1970 | Grande image | Paysage |
+|---|---:|---:|---:|---:|---:|
+| Séquentiel | 0.055 | 0.339 | 1.934 | 12.067 | 17.215 |
+| OpenMP | 1.713 (×0.03) | 2.333 (×0.15) | 12.857 (×0.15) | 4.594 (×2.63) | 15.857 (×1.09) |
 
 Influence du nombre de threads (grande image) :
 
@@ -96,7 +98,9 @@ Influence du nombre de threads (grande image) :
 |---|---:|---:|---:|---:|---:|
 | image1 | 100 | 0.059 ms | 0.003 ms | 0.055 ms | 0.072 ms |
 | MontagneFoncee | 100 | 0.151 ms | 0.014 ms | 0.138 ms | 0.278 ms |
+| Ordinateur 1970 | 100 | 2.829 ms | 0.491 ms | 0.596 ms | 3.084 ms |
 | Grande image | 100 | 3.500 ms | 0.256 ms | 3.099 ms | 4.174 ms |
+| Paysage | 100 | 9.880 ms | 1.646 ms | 6.068 ms | 13.529 ms |
 
 Où passe le temps (ms, moyennes) :
 
@@ -104,7 +108,9 @@ Où passe le temps (ms, moyennes) :
 |---|---:|---:|---:|---:|---:|
 | image1 | 0.019 | 0.006 | 0.005 | 0.029 | 0.011 |
 | MontagneFoncee | 0.037 | 0.009 | 0.006 | 0.100 | 0.014 |
+| Ordinateur 1970 | 2.294 | 0.017 | 0.010 | 0.507 | 0.028 |
 | Grande image | 0.566 | 0.078 | 0.034 | 2.823 | 0.112 |
+| Paysage | 4.083 | 0.104 | 0.048 | 5.646 | 0.152 |
 
 Nombre de threads par bloc (grande image) :
 
@@ -130,15 +136,25 @@ grande / short : identique
 grande / char : identique
 grande / omp : identique
 grande / cuda : identique
+ordinateur / float : identique
+ordinateur / short : identique
+ordinateur / char : identique
+ordinateur / omp : identique
+ordinateur / cuda : identique
+paysage / float : identique
+paysage / short : identique
+paysage / char : identique
+paysage / omp : identique
+paysage / cuda : identique
 ```
 
 ## Comparaison globale
 
-| Version | image1 | MontagneFoncee | Grande image |
-|---|---:|---:|---:|
-| Séquentiel | 0.055 | 0.339 | 12.067 |
-| AVX float | 0.006 (×9.78) | 0.042 (×8.00) | 3.515 (×3.43) |
-| AVX short | 0.003 (×18.20) | 0.021 (×16.06) | 1.793 (×6.73) |
-| AVX char | 0.002 (×28.01) | 0.010 (×34.50) | 0.796 (×15.15) |
-| OpenMP | 1.713 (×0.03) | 2.333 (×0.15) | 4.594 (×2.63) |
-| CUDA (copies comprises) | 0.059 (×0.94) | 0.151 (×2.24) | 3.500 (×3.45) |
+| Version | image1 | MontagneFoncee | Ordinateur 1970 | Grande image | Paysage |
+|---|---:|---:|---:|---:|---:|
+| Séquentiel | 0.055 | 0.339 | 1.934 | 12.067 | 17.215 |
+| AVX float | 0.006 (×9.78) | 0.042 (×8.00) | 0.468 (×4.13) | 3.515 (×3.43) | 5.212 (×3.30) |
+| AVX short | 0.003 (×18.20) | 0.021 (×16.06) | 0.145 (×13.30) | 1.793 (×6.73) | 3.401 (×5.06) |
+| AVX char | 0.002 (×28.01) | 0.010 (×34.50) | 0.065 (×29.79) | 0.796 (×15.15) | 1.621 (×10.62) |
+| OpenMP | 1.713 (×0.03) | 2.333 (×0.15) | 12.857 (×0.15) | 4.594 (×2.63) | 15.857 (×1.09) |
+| CUDA (copies comprises) | 0.059 (×0.94) | 0.151 (×2.24) | 2.829 (×0.68) | 3.500 (×3.45) | 9.880 (×1.74) |

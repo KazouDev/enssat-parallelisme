@@ -1,0 +1,11 @@
+Test : cuda_ordinateur
+Commande : bin/cuda bin/images/ordinateur.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:44:43
+Exécutions : 100
+
+Moyenne : 2.829121 ms
+Écart-type : 0.490607 ms
+Médiane : 2.980832 ms
+Minimum : 0.596288 ms
+Maximum : 3.083552 ms

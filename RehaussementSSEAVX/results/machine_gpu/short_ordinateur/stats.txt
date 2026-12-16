@@ -1,0 +1,11 @@
+Test : short_ordinateur
+Commande : bin/avx_short bin/images/ordinateur.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:43:30
+Exécutions : 100
+
+Moyenne : 0.145434 ms
+Écart-type : 0.009455 ms
+Médiane : 0.144321 ms
+Minimum : 0.125748 ms
+Maximum : 0.179980 ms

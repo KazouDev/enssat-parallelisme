@@ -1,0 +1,11 @@
+Test : char_ordinateur
+Commande : bin/avx_char bin/images/ordinateur.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:43:41
+Exécutions : 100
+
+Moyenne : 0.064936 ms
+Écart-type : 0.005015 ms
+Médiane : 0.063435 ms
+Minimum : 0.059069 ms
+Maximum : 0.088633 ms

@@ -1,0 +1,11 @@
+Test : omp_ordinateur
+Commande : bin/omp bin/images/ordinateur.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:43:54
+Exécutions : 100
+
+Moyenne : 12.857122 ms
+Écart-type : 2.322370 ms
+Médiane : 12.359595 ms
+Minimum : 10.466439 ms
+Maximum : 20.511946 ms

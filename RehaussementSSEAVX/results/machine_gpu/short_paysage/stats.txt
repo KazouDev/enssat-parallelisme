@@ -1,0 +1,11 @@
+Test : short_paysage
+Commande : bin/avx_short bin/images/paysage.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:48:59
+Exécutions : 100
+
+Moyenne : 3.400884 ms
+Écart-type : 0.348811 ms
+Médiane : 3.477199 ms
+Minimum : 1.899428 ms
+Maximum : 3.906818 ms

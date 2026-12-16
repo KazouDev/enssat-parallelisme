@@ -1,0 +1,11 @@
+Test : float_paysage
+Commande : bin/avx_float bin/images/paysage.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:47:34
+Exécutions : 100
+
+Moyenne : 5.211728 ms
+Écart-type : 1.245648 ms
+Médiane : 4.479787 ms
+Minimum : 3.923774 ms
+Maximum : 7.634117 ms

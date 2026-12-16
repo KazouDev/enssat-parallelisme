@@ -1,0 +1,11 @@
+Test : char_paysage
+Commande : bin/avx_char bin/images/paysage.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:50:24
+Exécutions : 100
+
+Moyenne : 1.620932 ms
+Écart-type : 0.157480 ms
+Médiane : 1.640459 ms
+Minimum : 0.848232 ms
+Maximum : 1.910445 ms

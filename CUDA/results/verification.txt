@@ -13,3 +13,13 @@ grande / short : identique
 grande / char : identique
 grande / omp : identique
 grande / cuda : identique
+ordinateur / float : identique
+ordinateur / short : identique
+ordinateur / char : identique
+ordinateur / omp : identique
+ordinateur / cuda : identique
+paysage / float : identique
+paysage / short : identique
+paysage / char : identique
+paysage / omp : identique
+paysage / cuda : identique

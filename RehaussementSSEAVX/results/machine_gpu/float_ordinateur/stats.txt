@@ -1,0 +1,11 @@
+Test : float_ordinateur
+Commande : bin/avx_float bin/images/ordinateur.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:43:19
+Exécutions : 100
+
+Moyenne : 0.467778 ms
+Écart-type : 0.059390 ms
+Médiane : 0.437966 ms
+Minimum : 0.370997 ms
+Maximum : 0.563485 ms

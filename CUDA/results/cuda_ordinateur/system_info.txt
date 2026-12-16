@@ -1,0 +1,55 @@
+==================================
+   CONFIGURATION DE LA MACHINE
+==================================
+Date : Wed Dec 16 11:43:54 CET 2026
+Machine : is-a-1
+
+========== SYSTEME ==========
+Linux is-a-1 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:21:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+========== PROCESSEUR ==========
+Architecture:                            x86_64
+CPU(s):                                  64
+Model name:                              AMD EPYC 9135 16-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      16
+Socket(s):                               2
+L1d cache:                               1.5 MiB (32 instances)
+L1i cache:                               1 MiB (32 instances)
+L2 cache:                                32 MiB (32 instances)
+L3 cache:                                128 MiB (8 instances)
+
+========== MEMOIRE RAM ==========
+               total        used        free      shared  buff/cache   available
+Mem:           377Gi        39Gi       5.5Gi       3.1Gi       337Gi       337Gi
+Swap:          8.0Gi       1.6Gi       6.4Gi
+
+========== FREQUENCES CPU ==========
+cpu MHz		: 4342.322
+cpu MHz		: 4343.061
+cpu MHz		: 4338.602
+cpu MHz		: 4339.924
+cpu MHz		: 4335.635
+cpu MHz		: 4334.226
+cpu MHz		: 3549.635
+cpu MHz		: 3644.169
+
+========== CHARGE CPU ==========
+ 11:43:54 up 27 days, 23 min, 15 users,  load average: 3.66, 1.83, 1.16
+
+========== COMPILATEUR ==========
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+
+========== GPU ==========
+name, driver_version, memory.total [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA H200 NVL, 620.70.06, 143771 MiB, 1785 MHz, 3201 MHz
+NVIDIA H200 NVL, 620.70.06, 143771 MiB, 1785 MHz, 3201 MHz
+
+========== CUDA ==========
+Cuda compilation tools, release 13.2, V13.2.86
+Build cuda_13.2.r13.2/compiler.37953736_0
+
+========== OPTIONS CPU ==========
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good amd_lbr_v2 nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local user_shstk avx_vnni avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd amd_ppin cppc amd_ibpb_ret arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif x2avic v_spec_ctrl vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid bus_lock_detect movdiri movdir64b overflow_recov succor smca fsrm avx512_vp2intersect flush_l1d debug_swap srso_user_kernel_no
+

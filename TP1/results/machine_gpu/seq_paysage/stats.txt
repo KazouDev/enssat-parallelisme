@@ -1,0 +1,11 @@
+Test : seq_paysage
+Commande : bin/seq bin/images/paysage.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:46:07
+Exécutions : 100
+
+Moyenne : 17.214878 ms
+Écart-type : 0.798928 ms
+Médiane : 17.045839 ms
+Minimum : 16.954032 ms
+Maximum : 23.847198 ms
