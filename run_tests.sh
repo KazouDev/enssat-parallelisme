@@ -1,65 +1,104 @@
 #!/bin/bash
 # =============================================================================
-# Campagne de mesures complète — à lancer depuis la racine du dépôt, sur la
-# machine de référence (celle qui a le GPU). Tous les TP sont mesurés sur la
-# même machine pour pouvoir être comparés directement.
+# Campagne de mesures complète — à lancer sur la machine de référence (celle qui
+# a le GPU NVIDIA). Toutes les versions sont mesurées sur la même machine pour
+# pouvoir être comparées directement.
 #
-#   ./run_tests.sh            # 100 exécutions par test
-#   N=30 ./run_tests.sh       # plus rapide
+#   N=3 ./run_tests.sh        # essai rapide, pour vérifier que tout passe
+#   ./run_tests.sh            # campagne complète : 100 exécutions par test
 #
-# Résultats (les anciens résultats ne sont pas touchés) :
+# Résultats :
 #   TP1/results/machine_gpu/                 séquentiel
 #   RehaussementSSEAVX/results/machine_gpu/  AVX float, short, char
 #   OpenMP/results/machine_gpu/              OpenMP (+ nombre de threads)
 #   CUDA/results/                            CUDA (+ threads par bloc)
 #   resultats_recap.txt                      toutes les moyennes
+#   resultats_tableaux.md                    tableaux prêts pour SYNTHESE.md
+#   graphiques/                              graphiques de comparaison
+#   resultats_<machine>_<date>.tar.gz        tout ce qui précède, à rapatrier
+#
+# Une campagne précédente est déplacée dans anciennes_campagnes/, pas effacée.
 # =============================================================================
-set -e
+set -eo pipefail
 cd "$(dirname "$0")"
 
 N="${N:-100}"
-BENCH="python3 tools/benchmark.py --no-show -n $N"
-mkdir -p bin
+DATE=$(date +%Y%m%d_%H%M%S)
+erreur() { echo "ERREUR : $*" >&2; exit 1; }
+
+echo "===== Préparation ====="
+command -v gcc > /dev/null || erreur "gcc introuvable"
+command -v python3 > /dev/null || erreur "python3 introuvable"
 
 # nvcc n'est souvent pas dans le PATH : on le cherche aux emplacements habituels
-if ! command -v nvcc > /dev/null 2>&1; then
+if ! command -v nvcc > /dev/null; then
     for d in /usr/local/cuda/bin /usr/local/cuda-*/bin /opt/cuda/bin; do
-        [ -x "$d/nvcc" ] && export PATH="$d:$PATH" && break
+        if [ -x "$d/nvcc" ]; then export PATH="$d:$PATH"; break; fi
     done
 fi
-command -v nvcc > /dev/null 2>&1 || { echo "nvcc introuvable : indique son dossier, ex. PATH=/chemin/cuda/bin:\$PATH ./run_tests.sh"; exit 1; }
+command -v nvcc > /dev/null || erreur "nvcc introuvable : indique son dossier, ex. PATH=/chemin/cuda/bin:\$PATH ./run_tests.sh"
+nvidia-smi > /dev/null || erreur "nvidia-smi ne répond pas : pas de GPU NVIDIA utilisable ici"
+grep -qw avx2 /proc/cpuinfo || erreur "ce processeur n'a pas AVX2, nécessaire aux versions AVX"
+
+# matplotlib : celui du système, sinon un environnement virtuel local
+PYTHON=python3
+if ! python3 -c "import matplotlib" 2> /dev/null; then
+    [ -x .venv/bin/pip ] || python3 -m venv .venv || erreur "création de .venv impossible (paquet python3-venv manquant ?)"
+    .venv/bin/python -c "import matplotlib" 2> /dev/null || .venv/bin/pip install -q -r requirements.txt \
+        || erreur "installation de matplotlib impossible (pas de réseau ?)"
+    PYTHON=.venv/bin/python
+fi
+export MPLBACKEND=Agg    # pas besoin d'écran (ssh)
+BENCH="$PYTHON tools/benchmark.py --no-show -n $N"
+
+# On met de côté une campagne précédente pour ne pas mélanger deux machines
+SORTIES="TP1/results/machine_gpu RehaussementSSEAVX/results/machine_gpu OpenMP/results/machine_gpu
+         CUDA/results resultats_recap.txt resultats_tableaux.md graphiques"
+for s in $SORTIES; do
+    if [ -e "$s" ]; then
+        mkdir -p "anciennes_campagnes/$DATE/$(dirname "$s")"
+        mv "$s" "anciennes_campagnes/$DATE/$s"
+    fi
+done
 
 echo "===== Compilation ====="
-gcc -O2 TP1/src/rehaussement.c -o bin/seq 2>/dev/null
+mkdir -p bin
+gcc -O2 TP1/src/rehaussement.c -o bin/seq 2> /dev/null
 for type in float short char; do
     gcc -O2 -mavx2 RehaussementSSEAVX/src/rehaussement_$type.c -o bin/avx_$type
 done
 gcc -O2 -fopenmp OpenMP/src/rehaussement_omp.c -o bin/omp
 nvcc -O2 CUDA/src/rehaussement_cuda.cu -o bin/cuda
 
-# Mêmes images d'entrée pour tous les TP (les sorties générées sont ignorées par git).
-# Grande image : MontagneFoncee agrandie x6 (3840x2880), non versionnée.
-mkdir -p CUDA/data/grandes
-[ -f CUDA/data/grandes/montagne_x6.pgm ] || python3 tools/agrandir_pgm.py CUDA/data/MontagneFoncee.pgm 6 CUDA/data/grandes/montagne_x6.pgm
-IMAGES="img1:CUDA/data/image1.pgm montagne:CUDA/data/MontagneFoncee.pgm grande:CUDA/data/grandes/montagne_x6.pgm"
+# Les programmes écrivent leur image de sortie à côté de l'image d'entrée, soit
+# ~44 Mo par exécution sur la grande image : on travaille en RAM (/dev/shm), pas
+# dans le home. bin/images est un simple lien vers ce dossier temporaire.
+BASE=/tmp
+if [ -w /dev/shm ] && [ "$(df -Pk /dev/shm | awk 'NR==2{print $4}')" -gt 1000000 ]; then BASE=/dev/shm; fi
+TRAVAIL=$(mktemp -d "$BASE/rehaussement.XXXXXX")
+trap 'rm -r "$TRAVAIL"; rm -f bin/images' EXIT
+ln -sfn "$TRAVAIL" bin/images
 
-echo "===== Vérification : CUDA identique au séquentiel ? ====="
+# Mêmes images pour toutes les versions. Grande = MontagneFoncee x6 (3840x2880)
+cp CUDA/data/image1.pgm bin/images/img1.pgm
+cp CUDA/data/MontagneFoncee.pgm bin/images/montagne.pgm
+$PYTHON tools/agrandir_pgm.py CUDA/data/MontagneFoncee.pgm 6 bin/images/grande.pgm
+IMAGES="img1 montagne grande"
+GRANDE=bin/images/grande.pgm
+
+echo "===== Vérification : même résultat que le séquentiel ? ====="
 mkdir -p CUDA/results
-: > CUDA/results/verification.txt
-: > CUDA/results/cuda_detail.txt
-for e in $IMAGES; do
-    img=${e#*:}
-    bin/seq "$img" > /dev/null
-    bin/cuda "$img" > /dev/null
-    if cmp -s "${img}_new.pgm" "${img}_cuda.pgm"; then r="identique"; else r="DIFFERENT"; fi
-    echo "$img : $r" | tee -a CUDA/results/verification.txt
-    # détail d'une exécution : copies CPU <-> GPU et temps de chaque kernel
-    { echo "== $img"; bin/cuda "$img"; echo; } >> CUDA/results/cuda_detail.txt
-done
+for nom in $IMAGES; do
+    img=bin/images/$nom.pgm
+    for prog in seq avx_float avx_short avx_char omp cuda; do bin/$prog "$img" > /dev/null; done
+    for suffixe in float short char omp cuda; do
+        $PYTHON tools/comparer_pgm.py "${img}_new.pgm" "${img}_$suffixe.pgm" "$nom / $suffixe"
+    done
+done | tee CUDA/results/verification.txt
 
 echo "===== Mesures ====="
-for e in $IMAGES; do
-    nom=${e%%:*}; img=${e#*:}
+for nom in $IMAGES; do
+    img=bin/images/$nom.pgm
     $BENCH -i "bin/seq $img" -o TP1/results/machine_gpu -t seq_$nom
     for type in float short char; do
         $BENCH -i "bin/avx_$type $img" -o RehaussementSSEAVX/results/machine_gpu -t ${type}_$nom
@@ -69,25 +108,22 @@ for e in $IMAGES; do
 done
 
 echo "===== OpenMP : nombre de threads (grande image) ====="
-for t in 1 2 4 8 $(nproc); do
-    OMP_NUM_THREADS=$t $BENCH -i "bin/omp CUDA/data/grandes/montagne_x6.pgm" -o OpenMP/results/machine_gpu -t threads_$t
+for t in $(for x in 1 2 4 8 "$(nproc)"; do [ "$x" -gt "$(nproc)" ] || echo "$x"; done | sort -nu); do
+    OMP_NUM_THREADS=$t $BENCH -i "bin/omp $GRANDE" -o OpenMP/results/machine_gpu -t threads_$t
 done
 
 echo "===== CUDA : threads par bloc (grande image) ====="
 for t in 32 64 128 256 512 1024; do
-    $BENCH -i "bin/cuda CUDA/data/grandes/montagne_x6.pgm $t" -o CUDA/results -t blocs_$t
+    $BENCH -i "bin/cuda $GRANDE $t" -o CUDA/results -t blocs_$t
 done
 
 echo "===== Récapitulatif ====="
-{
-    printf "%-55s %12s %12s %12s %12s\n" test moyenne ecart-type min max
-    for s in TP1/results/machine_gpu/*/stats.txt RehaussementSSEAVX/results/machine_gpu/*/stats.txt \
-             OpenMP/results/machine_gpu/*/stats.txt CUDA/results/*/stats.txt; do
-        printf "%-55s %12s %12s %12s %12s\n" "$(dirname "$s")" \
-            "$(awk '/^Moyenne/{print $3}' "$s")" "$(awk '/^Écart-type/{print $3}' "$s")" \
-            "$(awk '/^Minimum/{print $3}' "$s")" "$(awk '/^Maximum/{print $3}' "$s")"
-    done
-} | tee resultats_recap.txt
+$PYTHON tools/tableaux.py
+
+ARCHIVE="resultats_$(hostname -s)_$DATE.tar.gz"
+tar czf "$ARCHIVE" $SORTIES
 
 echo
-echo "Terminé. Il reste : git add -A && git commit -m 'mesures machine GPU' && git push"
+echo "TERMINÉ. Pour récupérer les résultats :"
+echo "  git add -A && git commit -m 'mesures machine GPU' && git push"
+echo "(ou, sans git, copier l'archive $PWD/$ARCHIVE)"

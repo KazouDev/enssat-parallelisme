@@ -169,6 +169,8 @@ Influence du nombre de threads (`OMP_NUM_THREADS`, grande image) :
 | Temps moyen (ms) | | | | | |
 | Accélération / 1 thread | | | | | |
 
+![Accélération OpenMP](graphiques/openmp_threads.png)
+
 *Graphiques : `OpenMP/results/machine_gpu/`.*
 
 ---
@@ -249,7 +251,7 @@ Deux coûts uniques sont exclus de la mesure, comme l'allocation de l'image dans
 
 ### Où passe le temps sur le GPU ?
 
-Détail d'une exécution (`CUDA/results/cuda_detail.txt`) :
+Moyennes par phase, en ms (`CUDA/results/cuda_*/detail.csv`) :
 
 | Image | Copie CPU → GPU | Kernels | Copie GPU → CPU |
 |-------|----------------:|--------:|----------------:|
@@ -262,6 +264,8 @@ Détail d'une exécution (`CUDA/results/cuda_detail.txt`) :
 | Threads/bloc | 32 | 64 | 128 | 256 | 512 | 1024 |
 |--------------|---:|---:|----:|----:|----:|-----:|
 | Temps moyen (ms, grande image) | | | | | | |
+
+![Threads par bloc](graphiques/cuda_blocs.png)
 
 ---
 
@@ -278,6 +282,8 @@ accélération par rapport au séquentiel entre parenthèses :
 | AVX char | | | |
 | OpenMP | | | |
 | CUDA (copies comprises) | | | |
+
+![Temps par version](graphiques/comparaison_versions.png)
 
 Récapitulatif brut : [`resultats_recap.txt`](resultats_recap.txt).
 

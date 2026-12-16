@@ -43,7 +43,7 @@ pip install -r requirements.txt
 
 ```bash
 cd TP1
-gcc -02 src/rehaussement.c -o a.out
+gcc -O2 src/rehaussement.c -o a.out
 python3 ../tools/benchmark.py -i "./a.out data/image1.pgm" -n 100 -o results -t image1
 # → results/image1/image1.csv, image1.png, stats.txt, system_info.txt
 ```
@@ -73,28 +73,39 @@ Le programme mesuré doit afficher une ligne de la forme `Temps de calcul X ms`.
 ## Campagne de mesures complète (machine de référence)
 
 Toutes les mesures du rapport sont faites sur une seule machine, équipée d'un GPU NVIDIA,
-pour que les versions soient directement comparables. Depuis la racine du dépôt :
+pour que les versions soient directement comparables. Sur cette machine, à la racine du dépôt :
 
 ```bash
-source .venv/bin/activate          # matplotlib
-./run_tests.sh                     # N=100 (N=30 ./run_tests.sh pour aller plus vite)
-git add -A && git commit -m "mesures machine GPU" && git push
+N=3 ./run_tests.sh                                  # essai rapide : tout compile et tourne ?
+nohup ./run_tests.sh > campagne.log 2>&1 &          # campagne complète (N=100), survit à la déconnexion
+tail -f campagne.log                                # suivre l'avancement
 ```
 
-Le script compile toutes les versions (séquentielle, AVX float/short/char, OpenMP, CUDA) dans `bin/`,
-génère une grande image (3840×2880, non versionnée), vérifie que CUDA donne le même résultat que le
-séquentiel, puis mesure chaque version sur les 3 images. Il fait aussi varier le nombre de threads OpenMP
-et le nombre de threads par bloc CUDA.
+Une fois terminé :
+
+```bash
+git add -A && git commit -m "mesures machine GPU" && git push    # puis git pull sur la machine personnelle
+```
+
+Sans accès git, le script crée aussi une archive `resultats_<machine>_<date>.tar.gz` à copier.
+
+Le script compile toutes les versions dans `bin/`, génère une grande image (3840×2880, en RAM), compare
+la sortie de chaque version à celle du séquentiel, puis mesure chaque version sur les 3 images. Il fait
+aussi varier le nombre de threads OpenMP et le nombre de threads par bloc CUDA. Si matplotlib manque,
+il l'installe dans `.venv/`.
 
 | Résultats | Contenu |
 |-----------|---------|
 | `TP1/results/machine_gpu/` | séquentiel |
 | `RehaussementSSEAVX/results/machine_gpu/` | AVX float, short, char |
 | `OpenMP/results/machine_gpu/` | OpenMP, et `threads_<n>/` |
-| `CUDA/results/` | CUDA, `blocs_<n>/`, `verification.txt`, `cuda_detail.txt` |
+| `CUDA/results/` | CUDA (`detail.csv` : temps par phase), `blocs_<n>/`, `verification.txt` |
+| `resultats_tableaux.md` | tous les tableaux de SYNTHESE.md, remplis |
 | `resultats_recap.txt` | toutes les moyennes |
+| `graphiques/` | comparaison des versions, threads OpenMP, blocs CUDA |
 
-Les anciens résultats (autres machines) restent dans `results/` et ne sont pas modifiés.
+Les anciens résultats (autres machines) restent dans `results/` et ne sont pas modifiés ; une campagne
+précédente est déplacée dans `anciennes_campagnes/`.
 
 ## Utilisation (CUDA)
 

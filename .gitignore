@@ -12,3 +12,6 @@ __pycache__/
 bin/
 CUDA/data/grandes/
 CUDA/data/*.pgm_*.pgm
+resultats_*.tar.gz
+anciennes_campagnes/
+campagne.log

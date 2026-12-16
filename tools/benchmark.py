@@ -90,6 +90,7 @@ script_info = Path(__file__).resolve().parent / "systeme_info.sh"
 subprocess.run(["bash", str(script_info), str(info_path)], capture_output=True)
 
 temps = []
+details = []    # lignes "<phase> ==> X ms" (programme CUDA) : une mesure par phase
 commande = shlex.split(args.input)
 
 for i in range(args.runs):
@@ -110,6 +111,12 @@ for i in range(args.runs):
         sys.exit(1)
 
     temps.append(temps_ms)
+    phases = {}
+    for ligne in resultat.stdout.splitlines():
+        if " ==> " in ligne and ligne.endswith(" ms"):
+            phase, valeur = ligne.split(" ==> ", 1)
+            phases[phase.strip()] = float(valeur.split()[0])
+    details.append(phases)
     print(f"Exécution {i + 1}/{args.runs} : {temps_ms} ms")
 
 moyenne = statistics.mean(temps)
@@ -136,6 +143,13 @@ with open(csv_path, "w", newline="") as fichier:
     writer.writerow(["Execution", "Temps (ms)"])
     for i, t in enumerate(temps, start=1):
         writer.writerow([i, t])
+
+if details[0]:
+    with open(dossier / "detail.csv", "w", newline="") as fichier:
+        writer = csv.DictWriter(fichier, fieldnames=["Execution", *details[0]])
+        writer.writeheader()
+        for i, phases in enumerate(details, start=1):
+            writer.writerow({"Execution": i, **phases})
 
 executions = range(1, args.runs + 1)
 
