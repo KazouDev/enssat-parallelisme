@@ -81,6 +81,12 @@ nohup ./run_tests.sh > campagne.log 2>&1 &          # campagne complète (N=100)
 tail -f campagne.log                                # suivre l'avancement
 ```
 
+Pour mesurer seulement certaines images, en gardant les résultats d'une campagne déjà faite :
+
+```bash
+./run_tests.sh ordinateur paysage
+```
+
 Une fois terminé :
 
 ```bash
@@ -90,7 +96,7 @@ git add -A && git commit -m "mesures machine GPU" && git push    # puis git pull
 Sans accès git, le script crée aussi une archive `resultats_<machine>_<date>.tar.gz` à copier.
 
 Le script compile toutes les versions dans `bin/`, génère une grande image (3840×2880, en RAM), compare
-la sortie de chaque version à celle du séquentiel, puis mesure chaque version sur les 3 images. Il fait
+la sortie de chaque version à celle du séquentiel, puis mesure chaque version sur les 5 images. Il fait
 aussi varier le nombre de threads OpenMP et le nombre de threads par bloc CUDA. Si matplotlib manque,
 il l'installe dans `.venv/`.
 

@@ -6,6 +6,11 @@
 #
 #   N=3 ./run_tests.sh        # essai rapide, pour vérifier que tout passe
 #   ./run_tests.sh            # campagne complète : 100 exécutions par test
+#   ./run_tests.sh ordinateur paysage
+#                             # complète une campagne déjà faite : ne mesure que
+#                             # ces images, garde tous les autres résultats
+#
+# Images : img1 montagne ordinateur grande paysage
 #
 # Résultats :
 #   TP1/results/machine_gpu/                 séquentiel
@@ -25,6 +30,15 @@ cd "$(dirname "$0")"
 N="${N:-100}"
 DATE=$(date +%Y%m%d_%H%M%S)
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
+
+TOUTES="img1 montagne ordinateur grande paysage"
+IMAGES="${*:-$TOUTES}"
+for nom in $IMAGES; do
+    case " $TOUTES " in *" $nom "*) ;; *) erreur "image inconnue : $nom (choix : $TOUTES)" ;; esac
+done
+if [ $# -gt 0 ] && [ ! -f TP1/results/machine_gpu/seq_grande/stats.txt ]; then
+    erreur "pas de campagne à compléter ici : lance d'abord ./run_tests.sh sans argument"
+fi
 
 echo "===== Préparation ====="
 command -v gcc > /dev/null || erreur "gcc introuvable"
@@ -55,6 +69,7 @@ BENCH="$PYTHON tools/benchmark.py --no-show -n $N"
 SORTIES="TP1/results/machine_gpu RehaussementSSEAVX/results/machine_gpu OpenMP/results/machine_gpu
          CUDA/results resultats_recap.txt resultats_tableaux.md graphiques"
 for s in $SORTIES; do
+    [ $# -eq 0 ] || break    # on complète : on garde tout en place
     if [ -e "$s" ]; then
         mkdir -p "anciennes_campagnes/$DATE/$(dirname "$s")"
         mv "$s" "anciennes_campagnes/$DATE/$s"
@@ -83,7 +98,9 @@ ln -sfn "$TRAVAIL" bin/images
 cp CUDA/data/image1.pgm bin/images/img1.pgm
 cp CUDA/data/MontagneFoncee.pgm bin/images/montagne.pgm
 $PYTHON tools/agrandir_pgm.py CUDA/data/MontagneFoncee.pgm 6 bin/images/grande.pgm
-IMAGES="img1 montagne grande"
+for nom in ordinateur_1970 paysage_stavrovouni; do
+    gzip -dc CUDA/data/$nom.pgm.gz > bin/images/${nom%%_*}.pgm
+done
 GRANDE=bin/images/grande.pgm
 
 echo "===== Vérification : même résultat que le séquentiel ? ====="
@@ -94,7 +111,7 @@ for nom in $IMAGES; do
     for suffixe in float short char omp cuda; do
         $PYTHON tools/comparer_pgm.py "${img}_new.pgm" "${img}_$suffixe.pgm" "$nom / $suffixe"
     done
-done | tee CUDA/results/verification.txt
+done | tee -a CUDA/results/verification.txt
 
 echo "===== Mesures ====="
 for nom in $IMAGES; do
@@ -107,6 +124,7 @@ for nom in $IMAGES; do
     $BENCH -i "bin/cuda $img" -o CUDA/results -t cuda_$nom
 done
 
+if [ $# -eq 0 ]; then    # campagne complète seulement
 echo "===== OpenMP : nombre de threads (grande image) ====="
 for t in $(for x in 1 2 4 8 "$(nproc)"; do [ "$x" -gt "$(nproc)" ] || echo "$x"; done | sort -nu); do
     OMP_NUM_THREADS=$t $BENCH -i "bin/omp $GRANDE" -o OpenMP/results/machine_gpu -t threads_$t
@@ -116,6 +134,7 @@ echo "===== CUDA : threads par bloc (grande image) ====="
 for t in 32 64 128 256 512 1024; do
     $BENCH -i "bin/cuda $GRANDE $t" -o CUDA/results -t blocs_$t
 done
+fi
 
 echo "===== Récapitulatif ====="
 $PYTHON tools/tableaux.py

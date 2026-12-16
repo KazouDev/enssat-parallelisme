@@ -18,7 +18,10 @@ AVX = Path("RehaussementSSEAVX/results/machine_gpu")
 OMP = Path("OpenMP/results/machine_gpu")
 CUDA = Path("CUDA/results")
 
-IMAGES = [("img1", "image1"), ("montagne", "MontagneFoncee"), ("grande", "Grande image")]
+IMAGES = [("img1", "image1"), ("montagne", "MontagneFoncee"),
+          ("ordinateur", "Ordinateur 1970"), ("grande", "Grande image"), ("paysage", "Paysage")]
+# Seulement les images déjà mesurées
+IMAGES = [(cle, nom) for cle, nom in IMAGES if (CUDA / f"cuda_{cle}" / "stats.txt").exists()]
 VERSIONS = [
     ("Séquentiel", SEQ, "seq"),
     ("AVX float", AVX, "float"),
@@ -168,7 +171,11 @@ def habiller(ax, axe_grille):
 
 
 # Un graphique par image : les temps n'ont pas le même ordre de grandeur
-fig, axes = plt.subplots(1, 3, figsize=(14, 4.2), sharey=True)
+rangees = (len(IMAGES) + 2) // 3
+fig, grille = plt.subplots(rangees, 3, figsize=(14, 4.2 * rangees), sharey=True, squeeze=False)
+axes = grille.flatten()
+for ax in axes[len(IMAGES):]:
+    ax.axis("off")
 noms = [nom.split(" (")[0] for nom, _, _ in VERSIONS]
 for ax, (cle, titre) in zip(axes, IMAGES):
     valeurs = [moyennes[nom, cle] for nom, _, _ in VERSIONS]

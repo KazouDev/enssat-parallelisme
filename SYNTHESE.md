@@ -45,11 +45,16 @@ Toutes les versions traitent les mêmes images :
 |-------|-------:|-------:|
 | `image1.pgm` | 221×221 | 48 841 |
 | `MontagneFoncee.pgm` | 640×480 | 307 200 |
+| `ordinateur_1970.pgm` | 1316×1344 | 1 768 704 |
 | Grande image | 3840×2880 | 11 059 200 |
+| `paysage_stavrovouni.pgm` | 5177×2912 | 15 075 424 |
 
 La grande image est `MontagneFoncee` agrandie 6 fois ([`tools/agrandir_pgm.py`](tools/agrandir_pgm.py)) :
 les deux images du TP sont trop petites pour bien voir l'intérêt du parallélisme, en particulier sur GPU.
 Les valeurs des pixels, donc le min et le max, ne changent pas.
+
+Nous avons ajouté deux vraies images très peu contrastées : `ordinateur_1970` (valeurs de 0 à 51, donc très
+sombre) et `paysage_stavrovouni` (valeurs de 103 à 133, donc très grise).
 
 ---
 
@@ -67,7 +72,9 @@ L'idée est de trouver la valeur minimum et maximum des pixels, puis de représe
 |-------|-----------:|--------:|-----------:|----:|----:|
 | image1.pgm | 100 | | | | |
 | MontagneFoncee.pgm | 100 | | | | |
+| Ordinateur 1970 | 100 | | | | |
 | Grande image | 100 | | | | |
+| Paysage | 100 | | | | |
 
 *Graphiques : `TP1/results/machine_gpu/seq_*/`.*
 
@@ -125,12 +132,12 @@ Cette représentation est la plus intéressante : elle correspond exactement à 
 
 Moyennes sur 100 exécutions (ms), accélération par rapport au séquentiel entre parenthèses :
 
-| Version | image1 | MontagneFoncee | Grande image |
-|---------|-------:|---------------:|-------------:|
-| Séquentiel | | | |
-| AVX float (8 pixels) | | | |
-| AVX short (16 pixels) | | | |
-| AVX char (32 pixels) | | | |
+| Version | image1 | MontagneFoncee | Ordinateur 1970 | Grande image | Paysage |
+|---------|-------:|---------------:|-------------:|---:|---:|
+| Séquentiel | | | | | |
+| AVX float (8 pixels) | | | | | |
+| AVX short (16 pixels) | | | | | |
+| AVX char (32 pixels) | | | | | |
 
 *Graphiques : `RehaussementSSEAVX/results/machine_gpu/`.*
 
@@ -157,10 +164,10 @@ Dans notre cas, nous parallélisons les deux parties du programme : la recherche
 
 Moyennes sur 100 exécutions (ms), tous les threads de la machine :
 
-| Version | image1 | MontagneFoncee | Grande image |
-|---------|-------:|---------------:|-------------:|
-| Séquentiel | | | |
-| OpenMP | | | |
+| Version | image1 | MontagneFoncee | Ordinateur 1970 | Grande image | Paysage |
+|---------|-------:|---------------:|-------------:|---:|---:|
+| Séquentiel | | | | | |
+| OpenMP | | | | | |
 
 Influence du nombre de threads (`OMP_NUM_THREADS`, grande image) :
 
@@ -245,7 +252,9 @@ Deux coûts uniques sont exclus de la mesure, comme l'allocation de l'image dans
 |-------|-----------:|--------:|-----------:|----:|----:|
 | image1.pgm | 100 | | | | |
 | MontagneFoncee.pgm | 100 | | | | |
+| Ordinateur 1970 | 100 | | | | |
 | Grande image | 100 | | | | |
+| Paysage | 100 | | | | |
 
 *Graphiques : `CUDA/results/cuda_*/`.*
 
@@ -257,7 +266,9 @@ Moyennes par phase, en ms (`CUDA/results/cuda_*/detail.csv`) :
 |-------|----------------:|--------:|----------------:|
 | image1 | | | |
 | MontagneFoncee | | | |
+| Ordinateur 1970 | | | |
 | Grande image | | | |
+| Paysage | | | |
 
 ### Nombre de threads par bloc
 
@@ -274,14 +285,14 @@ Moyennes par phase, en ms (`CUDA/results/cuda_*/detail.csv`) :
 Toutes les versions, mesurées sur la machine de référence. Moyennes sur 100 exécutions (ms),
 accélération par rapport au séquentiel entre parenthèses :
 
-| Version | image1 | MontagneFoncee | Grande image |
-|---------|-------:|---------------:|-------------:|
-| Séquentiel | | | |
-| AVX float | | | |
-| AVX short | | | |
-| AVX char | | | |
-| OpenMP | | | |
-| CUDA (copies comprises) | | | |
+| Version | image1 | MontagneFoncee | Ordinateur 1970 | Grande image | Paysage |
+|---------|-------:|---------------:|-------------:|---:|---:|
+| Séquentiel | | | | | |
+| AVX float | | | | | |
+| AVX short | | | | | |
+| AVX char | | | | | |
+| OpenMP | | | | | |
+| CUDA (copies comprises) | | | | | |
 
 ![Temps par version](graphiques/comparaison_versions.png)
 

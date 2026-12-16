@@ -11,6 +11,9 @@ __pycache__/
 # Binaires de run_tests.sh, grandes images et sorties générées
 bin/
 CUDA/data/grandes/
+# Originaux : versionnés compressés et renommés dans CUDA/data/*.pgm.gz
+/Ordi-1970.pgm
+/stavrovouni.pgm
 CUDA/data/*.pgm_*.pgm
 resultats_*.tar.gz
 anciennes_campagnes/
