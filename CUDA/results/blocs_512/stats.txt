@@ -1,0 +1,11 @@
+Test : blocs_512
+Commande : bin/cuda bin/images/grande.pgm 512
+Mesure : Temps de calcul
+Date : 2026-12-16 11:28:18
+Exécutions : 100
+
+Moyenne : 3.427615 ms
+Écart-type : 0.260189 ms
+Médiane : 3.331600 ms
+Minimum : 3.126144 ms
+Maximum : 4.312128 ms

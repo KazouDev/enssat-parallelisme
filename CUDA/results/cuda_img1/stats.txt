@@ -1,0 +1,11 @@
+Test : cuda_img1
+Commande : bin/cuda bin/images/img1.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:05:14
+Exécutions : 100
+
+Moyenne : 0.058872 ms
+Écart-type : 0.002598 ms
+Médiane : 0.058496 ms
+Minimum : 0.055296 ms
+Maximum : 0.072224 ms

@@ -1,0 +1,11 @@
+Test : seq_grande
+Commande : bin/seq bin/images/grande.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:07:22
+Exécutions : 100
+
+Moyenne : 12.067144 ms
+Écart-type : 0.072352 ms
+Médiane : 12.060499 ms
+Minimum : 12.023128 ms
+Maximum : 12.752021 ms

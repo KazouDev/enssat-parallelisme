@@ -1,0 +1,11 @@
+Test : seq_montagne
+Commande : bin/seq bin/images/montagne.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:05:17
+Exécutions : 100
+
+Moyenne : 0.338610 ms
+Écart-type : 0.002028 ms
+Médiane : 0.338433 ms
+Minimum : 0.335433 ms
+Maximum : 0.343796 ms

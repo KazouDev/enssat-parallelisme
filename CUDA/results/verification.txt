@@ -1,0 +1,15 @@
+img1 / float : identique
+img1 / short : 12309 pixels différents sur 48841 (25.20 %), écart max 1
+img1 / char : 12309 pixels différents sur 48841 (25.20 %), écart max 1
+img1 / omp : identique
+img1 / cuda : identique
+montagne / float : identique
+montagne / short : identique
+montagne / char : identique
+montagne / omp : identique
+montagne / cuda : identique
+grande / float : identique
+grande / short : identique
+grande / char : identique
+grande / omp : identique
+grande / cuda : identique

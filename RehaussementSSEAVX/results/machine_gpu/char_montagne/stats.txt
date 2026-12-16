@@ -1,0 +1,11 @@
+Test : char_montagne
+Commande : bin/avx_char bin/images/montagne.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:05:25
+Exécutions : 100
+
+Moyenne : 0.009814 ms
+Écart-type : 0.000952 ms
+Médiane : 0.009480 ms
+Minimum : 0.009024 ms
+Maximum : 0.014021 ms

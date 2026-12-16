@@ -1,0 +1,11 @@
+Test : short_grande
+Commande : bin/avx_short bin/images/grande.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:09:22
+Exécutions : 100
+
+Moyenne : 1.792522 ms
+Écart-type : 0.274644 ms
+Médiane : 1.657094 ms
+Minimum : 1.393550 ms
+Maximum : 2.317255 ms

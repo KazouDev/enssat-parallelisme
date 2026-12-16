@@ -1,0 +1,11 @@
+Test : blocs_256
+Commande : bin/cuda bin/images/grande.pgm 256
+Mesure : Temps de calcul
+Date : 2026-12-16 11:26:23
+Exécutions : 100
+
+Moyenne : 3.643951 ms
+Écart-type : 0.340710 ms
+Médiane : 3.742256 ms
+Minimum : 3.115296 ms
+Maximum : 4.314144 ms

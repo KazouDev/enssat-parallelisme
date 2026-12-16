@@ -1,0 +1,11 @@
+Test : char_grande
+Commande : bin/avx_char bin/images/grande.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:10:21
+Exécutions : 100
+
+Moyenne : 0.796384 ms
+Écart-type : 0.129592 ms
+Médiane : 0.728171 ms
+Minimum : 0.607852 ms
+Maximum : 1.008111 ms

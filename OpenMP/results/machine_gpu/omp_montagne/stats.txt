@@ -1,0 +1,11 @@
+Test : omp_montagne
+Commande : bin/omp bin/images/montagne.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:05:28
+Exécutions : 100
+
+Moyenne : 2.333389 ms
+Écart-type : 3.393329 ms
+Médiane : 1.286681 ms
+Minimum : 1.162667 ms
+Maximum : 17.044918 ms

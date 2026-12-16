@@ -1,0 +1,11 @@
+Test : short_montagne
+Commande : bin/avx_short bin/images/montagne.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:05:22
+Exécutions : 100
+
+Moyenne : 0.021091 ms
+Écart-type : 0.003148 ms
+Médiane : 0.019920 ms
+Minimum : 0.018918 ms
+Maximum : 0.033290 ms

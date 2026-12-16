@@ -1,0 +1,11 @@
+Test : float_img1
+Commande : bin/avx_float bin/images/img1.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:04:20
+Exécutions : 100
+
+Moyenne : 0.005666 ms
+Écart-type : 0.000221 ms
+Médiane : 0.005598 ms
+Minimum : 0.005268 ms
+Maximum : 0.006530 ms

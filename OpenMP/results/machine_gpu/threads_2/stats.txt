@@ -1,0 +1,11 @@
+Test : threads_2
+Commande : bin/omp bin/images/grande.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:15:27
+Exécutions : 100
+
+Moyenne : 8.837886 ms
+Écart-type : 2.439088 ms
+Médiane : 9.453406 ms
+Minimum : 6.208650 ms
+Maximum : 12.239646 ms

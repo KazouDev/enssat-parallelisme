@@ -1,0 +1,11 @@
+Test : float_grande
+Commande : bin/avx_float bin/images/grande.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:08:23
+Exécutions : 100
+
+Moyenne : 3.514902 ms
+Écart-type : 0.573867 ms
+Médiane : 3.137885 ms
+Minimum : 2.986608 ms
+Maximum : 4.550694 ms

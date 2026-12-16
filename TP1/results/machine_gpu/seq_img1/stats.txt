@@ -1,0 +1,11 @@
+Test : seq_img1
+Commande : bin/seq bin/images/img1.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:04:19
+Exécutions : 100
+
+Moyenne : 0.055435 ms
+Écart-type : 0.002203 ms
+Médiane : 0.055047 ms
+Minimum : 0.054622 ms
+Maximum : 0.075403 ms

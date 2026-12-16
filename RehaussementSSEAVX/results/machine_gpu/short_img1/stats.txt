@@ -1,0 +1,11 @@
+Test : short_img1
+Commande : bin/avx_short bin/images/img1.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:04:21
+Exécutions : 100
+
+Moyenne : 0.003045 ms
+Écart-type : 0.000140 ms
+Médiane : 0.003025 ms
+Minimum : 0.002765 ms
+Maximum : 0.003635 ms

@@ -1,0 +1,11 @@
+Test : char_img1
+Commande : bin/avx_char bin/images/img1.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:04:21
+Exécutions : 100
+
+Moyenne : 0.001979 ms
+Écart-type : 0.000162 ms
+Médiane : 0.001973 ms
+Minimum : 0.001683 ms
+Maximum : 0.002594 ms

@@ -1,0 +1,11 @@
+Test : blocs_64
+Commande : bin/cuda bin/images/grande.pgm 64
+Mesure : Temps de calcul
+Date : 2026-12-16 11:22:32
+Exécutions : 100
+
+Moyenne : 3.833148 ms
+Écart-type : 0.288410 ms
+Médiane : 3.664096 ms
+Minimum : 3.493344 ms
+Maximum : 4.335680 ms

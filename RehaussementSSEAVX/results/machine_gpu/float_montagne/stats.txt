@@ -1,0 +1,11 @@
+Test : float_montagne
+Commande : bin/avx_float bin/images/montagne.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:05:20
+Exécutions : 100
+
+Moyenne : 0.042322 ms
+Écart-type : 0.006978 ms
+Médiane : 0.041822 ms
+Minimum : 0.036925 ms
+Maximum : 0.077837 ms

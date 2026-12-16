@@ -1,0 +1,11 @@
+Test : cuda_montagne
+Commande : bin/cuda bin/images/montagne.pgm
+Mesure : Temps de calcul
+Date : 2026-12-16 11:06:23
+Exécutions : 100
+
+Moyenne : 0.150981 ms
+Écart-type : 0.014344 ms
+Médiane : 0.149376 ms
+Minimum : 0.138144 ms
+Maximum : 0.277856 ms
