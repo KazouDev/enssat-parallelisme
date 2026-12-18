@@ -5,6 +5,7 @@
   - graphiques/*.png       : comparaisons entre versions
 """
 import csv
+import random
 import re
 import statistics
 from pathlib import Path
@@ -182,26 +183,6 @@ def habiller(ax, axe_grille):
     ax.set_axisbelow(True)
 
 
-# Un graphique par image : les temps n'ont pas le même ordre de grandeur
-rangees = (len(IMAGES) + 2) // 3
-fig, grille = plt.subplots(rangees, 3, figsize=(14, 4.2 * rangees), sharey=True, squeeze=False)
-axes = grille.flatten()
-for ax in axes[len(IMAGES):]:
-    ax.axis("off")
-noms = [nom.replace(" (", "\n(") for nom, _, _ in VERSIONS]
-for ax, (cle, titre) in zip(axes, IMAGES):
-    valeurs = [moyennes[nom, cle] for nom, _, _ in VERSIONS]
-    barres = ax.barh(noms, valeurs, color=BLEU, height=0.55)
-    ax.bar_label(barres, [f"{v:.3f}" for v in valeurs], padding=4, color=ENCRE)
-    ax.set_xlim(0, max(valeurs) * 1.2)
-    ax.set_title(titre)
-    ax.set_xlabel("Temps moyen (ms)")
-    habiller(ax, "x")
-axes[0].invert_yaxis()
-fig.suptitle("Temps de calcul par version")
-fig.tight_layout()
-fig.savefig(dossier_png / "comparaison_versions.png", dpi=150)
-
 fig, ax = plt.subplots(figsize=(7, 4.5))
 barres = ax.bar([str(n) for n, _ in threads], [t for _, t in threads], color=BLEU, width=0.5)
 ax.bar_label(barres, [f"{t:.2f} ms\n(×{threads[0][1] / t:.2f})" for _, t in threads], padding=3, color=ENCRE)
@@ -325,3 +306,114 @@ for nom, dossier, prefixe in VERSIONS:
 ax.set_ylim(0)
 ax.set_xlabel("Exécutions, de la plus rapide à la plus lente (%)")
 finir(fig, ax, "courbes_stabilite.png", "Stabilité des temps sur la grande image", "Temps (ms)")
+
+
+# 6. OpenMP : toutes les exécutions, à 32 et 64 threads
+series = [(nom, prefixe) for nom, _, prefixe in VERSIONS if nom.startswith("OpenMP")]
+hasard = random.Random(0)    # décalage horizontal, seulement pour séparer les points
+fig, ax = plt.subplots(figsize=(10, 5.5))
+for k, (nom, prefixe) in enumerate(series):
+    for i, cle in enumerate(cles):
+        t = temps(OMP / f"{prefixe}_{cle}")
+        x = i + (k - (len(series) - 1) / 2) * 0.4
+        ax.scatter([x + hasard.uniform(-0.13, 0.13) for _ in t], t, s=14, color=COULEURS[nom],
+                   alpha=0.6, linewidths=0, label=nom if i == 0 else None)
+        ax.hlines(statistics.median(t), x - 0.17, x + 0.17, color=ENCRE, linewidth=2,
+                  label="Médiane" if i == 0 and k == len(series) - 1 else None)
+ax.axhline(10, color=GRIS, linestyle="--", linewidth=1.2, label="10 ms")
+ax.set_yscale("log")
+ax.yaxis.set_major_formatter(FuncFormatter(nombre))
+ax.set_xticks(range(len(cles)), [nom for _, nom in IMAGES])
+finir(fig, ax, "openmp_dispersion.png", "OpenMP : les 100 exécutions de chaque mesure",
+      "Temps (ms), échelle logarithmique")
+
+# 7. CUDA : part de chaque étape dans le temps total
+aller, minmax, etal, retour = phases[:4]
+parts = [("Copie CPU → GPU", [aller], "#257de0"), ("Kernels (calcul)", [minmax, etal], "#f47230"),
+         ("Copie GPU → CPU", [retour], "#8e44ad")]
+fig, ax = plt.subplots(figsize=(10, 4.2))
+gauche = [0.0] * len(cles)
+for nom, colonnes, couleur in parts:
+    largeurs = []
+    for cle in cles:
+        with open(CUDA / f"cuda_{cle}" / "detail.csv", newline="") as f:
+            mesures = list(csv.DictReader(f))
+        somme = lambda cols: sum(float(m[c]) for m in mesures for c in cols)
+        largeurs.append(100 * somme(colonnes) / somme(phases[:4]))
+    barres = ax.barh([nom for _, nom in IMAGES], largeurs, left=gauche, color=couleur, height=0.55,
+                     edgecolor="white", linewidth=1.5, label=nom)
+    # Les parts trop petites pour contenir un texte sont lues dans le tableau du rapport
+    ax.bar_label(barres, [f"{x:.0f} %" if x >= 6 else "" for x in largeurs], label_type="center",
+                 color="white", fontweight="bold")
+    gauche = [g + x for g, x in zip(gauche, largeurs)]
+ax.invert_yaxis()
+ax.set_xlim(0, 100)
+ax.set_xlabel("Part du temps total (%)")
+finir(fig, ax, "cuda_repartition.png", "CUDA : où passe le temps ?", "")
+habiller(ax, "x")
+
+
+def ms(t):
+    return f"{t:.3f}".replace(".", ",")
+
+
+# 8. Temps d'exécution de chaque programme : un panneau par image, chacun avec son échelle
+def temps_par_image(noms, fichier, titre):
+    fig, axes = plt.subplots(1, len(IMAGES), figsize=(12, 4))
+    for ax, (cle, image) in zip(axes, IMAGES):
+        valeurs = [moyennes[nom, cle] for nom in noms]
+        barres = ax.bar(range(len(noms)), valeurs, color=[COULEURS[nom] for nom in noms], width=0.72,
+                        hatch=["///" if nom in TRAITS else "" for nom in noms], edgecolor="white", linewidth=0)
+        ax.bar_label(barres, [ms(v) for v in valeurs], padding=3, color=ENCRE, fontsize=9)
+        ax.set_ylim(0, max(valeurs) * 1.12)
+        ax.set_xlim(-0.7, len(noms) - 0.3)
+        ax.set_xticks([])
+        ax.yaxis.set_major_formatter(FuncFormatter(nombre))
+        ax.set_title(image, fontsize=11)
+        habiller(ax, "y")
+    axes[0].set_ylabel("Temps moyen (ms)")
+    fig.suptitle(titre)
+    fig.legend(barres, noms, loc="lower center", ncol=len(noms), frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(dossier_png / fichier, dpi=150)
+
+
+temps_par_image(["Séquentiel", "AVX float", "AVX short", "AVX char"], "temps_avx.png",
+                "AVX : temps d'exécution par image")
+temps_par_image(["Séquentiel"] + [nom for nom, _ in series], "temps_openmp.png",
+                "OpenMP : temps d'exécution par image")
+temps_par_image(["Séquentiel", "CUDA (copies comprises)", "CUDA (sans copies)"], "temps_cuda.png",
+                "CUDA : temps d'exécution par image")
+
+fig, ax = plt.subplots(figsize=(8, 4))
+valeurs = [moyennes["Séquentiel", c] for c in cles]
+barres = ax.bar([f"{nom}\n{PIXELS[cle] / 1e6:.2f} Mpixels".replace(".", ",") for cle, nom in IMAGES], valeurs,
+                color=COULEURS["Séquentiel"], width=0.55)
+ax.bar_label(barres, [ms(v) + " ms" for v in valeurs], padding=3, color=ENCRE)
+ax.set_ylim(0, max(valeurs) * 1.1)
+ax.yaxis.set_major_formatter(FuncFormatter(nombre))
+finir(fig, ax, "temps_sequentiel.png", "Séquentiel : temps d'exécution par image", "Temps moyen (ms)", legende=False)
+
+
+# 9. Comparaison de toutes les versions, de la plus rapide à la plus lente
+def classement(choix, fichier, titre):
+    fig, axes = plt.subplots(1, len(choix), figsize=(13, 4.8))
+    for ax, cle in zip(axes, choix):
+        noms = sorted((nom for nom, _, _ in VERSIONS), key=lambda nom: moyennes[nom, cle])
+        valeurs = [moyennes[nom, cle] for nom in noms]
+        barres = ax.barh(noms, valeurs, color=[COULEURS[nom] for nom in noms], height=0.65,
+                         hatch=["///" if nom in TRAITS else "" for nom in noms], edgecolor="white", linewidth=0)
+        ax.bar_label(barres, [ms(v) + " ms" for v in valeurs], padding=4, color=ENCRE)
+        ax.set_xlim(0, max(valeurs) * 1.25)
+        ax.invert_yaxis()
+        ax.xaxis.set_major_formatter(FuncFormatter(nombre))
+        ax.set_title(dict(IMAGES)[cle])
+        ax.set_xlabel("Temps moyen (ms)")
+        habiller(ax, "x")
+    fig.suptitle(titre)
+    fig.tight_layout()
+    fig.savefig(dossier_png / fichier, dpi=150)
+
+
+classement(["img1", "montagne"], "comparaison_petites.png", "Temps d'exécution : petites images")
+classement(["grande", "paysage"], "comparaison_grandes.png", "Temps d'exécution : grandes images")

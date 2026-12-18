@@ -1,11 +1,11 @@
 Test : cuda_paysage
 Commande : bin/cuda bin/images/paysage.pgm
 Mesure : Temps de calcul
-Date : 2026-12-18 10:52:48
+Date : 2026-12-16 11:54:13
 Exécutions : 100
 
-Moyenne : 7.206710 ms
-Écart-type : 1.271539 ms
-Médiane : 6.637136 ms
-Minimum : 4.425728 ms
-Maximum : 10.147712 ms
+Moyenne : 9.880477 ms
+Écart-type : 1.646152 ms
+Médiane : 9.960512 ms
+Minimum : 6.068032 ms
+Maximum : 13.529057 ms

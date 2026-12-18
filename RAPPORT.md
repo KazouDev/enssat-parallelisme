@@ -39,7 +39,7 @@ Exemple sur l'image `paysage_stavrovouni` (avant à gauche, après à droite) :
 
 ### Machine utilisée
 
-Toutes les mesures ont été faites le 16/12/2026 sur la même machine, un serveur équipé de GPU NVIDIA.
+Toutes les mesures ont été faites sur la même machine, un serveur équipé de GPU NVIDIA, le 16/12/2026. Seules celles d'OpenMP avec 32 threads datent du 18/12/2026.
 
 | Élément | Caractéristiques |
 |---|---|
@@ -80,7 +80,7 @@ Les deux premières sont les images du TP. La grande image est MontagneFoncee ag
 
 ### Limites des mesures
 
-- **La machine est partagée** : 13 utilisateurs étaient connectés. Ordinateur 1970 et Paysage ont été mesurées dans une seconde campagne, pendant laquelle la machine était plus chargée (charge moyenne sur 1 minute entre 2,5 et 6,3, contre 1 à 1,5 pour la plupart des tests de la première).
+- **La machine est partagée** : 13 utilisateurs étaient connectés. Ordinateur 1970 et Paysage ont été mesurées dans une seconde campagne, pendant laquelle la machine était plus chargée (charge moyenne sur 1 minute entre 2,5 et 6,3, contre 1 à 1,5 pour la plupart des tests de la première). Les mesures à 32 threads ont été faites plus tard, avec une charge encore plus élevée (entre 4,1 et 6,8), sans doute en partie parce que deux de nos campagnes tournaient en même temps.
 - **Les chronomètres diffèrent.** Les versions séquentielle et AVX mesurent le temps processeur du programme, qui ne compte pas les moments où il attend son tour. OpenMP mesure le temps réel écoulé, et CUDA utilise les événements du GPU. OpenMP est donc plus pénalisé quand la machine est chargée.
 - **Les versions AVX initialisent leur tableau de sortie avant le chronomètre**, pas les autres. Dans les autres versions, une partie du temps mesuré sert au système à fournir la mémoire au premier accès. Le gain d'AVX est donc un peu surestimé.
 
@@ -96,7 +96,7 @@ Tous les programmes suivent les deux mêmes étapes : recherche du min et du max
 | AVX float | `float` (32 bits) | 8 pixels par instruction |
 | AVX short | `unsigned short` (16 bits) | 16 pixels par instruction |
 | AVX char | `unsigned char` (8 bits) | 32 pixels par instruction |
-| OpenMP | `int` (32 bits) | 64 threads par défaut |
+| OpenMP | `int` (32 bits) | 64 threads (par défaut) ou 32 threads |
 | CUDA | `unsigned char` (8 bits) | 1 thread GPU par pixel |
 
 ### Séquentiel
@@ -163,6 +163,8 @@ L'écart vient de la virgule fixe : pour image1, `facteur × 256` vaut 2967,27 e
 | Grande image | 12,067 ms | 0,072 ms | 12,023 ms | 12,752 ms |
 | Paysage | 17,215 ms | 0,799 ms | 16,954 ms | 23,847 ms |
 
+![Temps d'exécution du séquentiel](graphiques/temps_sequentiel.png)
+
 Le temps est presque proportionnel au nombre de pixels, environ 1,1 ns par pixel sur toutes les images. Les mesures sont très stables.
 
 ### AVX
@@ -174,6 +176,10 @@ Temps moyens en ms, accélération par rapport au séquentiel entre parenthèses
 | AVX float | 0,006 (×9,8) | 0,042 (×8,0) | 0,468 (×4,1) | 3,515 (×3,4) | 5,212 (×3,3) |
 | AVX short | 0,003 (×18,2) | 0,021 (×16,1) | 0,145 (×13,3) | 1,793 (×6,7) | 3,401 (×5,1) |
 | AVX char | 0,002 (×28,0) | 0,010 (×34,5) | 0,065 (×29,8) | 0,796 (×15,2) | 1,621 (×10,6) |
+
+Sur les graphiques par image comme celui-ci, chaque image a sa propre échelle :
+
+![Temps d'exécution AVX par image](graphiques/temps_avx.png)
 
 - **Sur les petites images**, l'accélération est proche du nombre de pixels traités par instruction : 8, 16 et 32. Elle le dépasse parfois un peu, ce qui s'explique au moins en partie par l'initialisation du tableau de sortie hors chronomètre.
 - **Sur les grandes images**, l'accélération baisse. Les données ne tiennent plus dans le cache : le processeur attend la mémoire, et calculer plus vite ne suffit plus.
@@ -197,19 +203,33 @@ Avec 64 threads, la valeur par défaut sur cette machine :
 
 - **Sur les petites images, OpenMP est plus lent que le séquentiel.** Même la plus rapide des exécutions prend environ 1,2 ms, sur image1 comme sur MontagneFoncee : c'est le coût de création et de synchronisation des 64 threads. Il dépasse largement le temps du calcul lui-même.
 - **Les temps sont très irréguliers.** Sur la grande image, la plupart des exécutions prennent environ 3 ms, mais 13 sur 100 dépassent 10 ms. Nous expliquons ces lenteurs [plus bas](#pourquoi-certaines-exécutions-à-64-threads-sont-lentes).
-- **Ordinateur 1970 et Paysage sont anormalement lentes.** Ordinateur 1970 prend plus de temps que la grande image, pourtant 6 fois plus grosse. Toutes ses exécutions dépassent 10 ms, alors que ce n'était le cas que d'une minorité dans la première campagne. L'explication la plus probable est la charge plus élevée de la machine à ce moment. Ces deux mesures ne représentent donc pas bien OpenMP.
+- **Avec 64 threads, Ordinateur 1970 et Paysage sont anormalement lentes.** Ordinateur 1970 prend plus de temps que la grande image, pourtant 6 fois plus grosse. Toutes ses exécutions dépassent 10 ms, alors que ce n'était le cas que d'une minorité dans la première campagne. L'explication la plus probable est la charge plus élevée de la machine à ce moment. Ces deux mesures ne représentent donc pas bien OpenMP.
+
+Avec 32 threads, soit un par cœur physique :
+
+| Image | Moyenne | Médiane | Écart-type | Min | Max | Accélération (moyenne) |
+|---|---:|---:|---:|---:|---:|---:|
+| image1 | 0,641 ms | 0,584 ms | 0,497 ms | 0,534 ms | 5,540 ms | ×0,09 |
+| MontagneFoncee | 0,705 ms | 0,686 ms | 0,130 ms | 0,601 ms | 1,864 ms | ×0,48 |
+| Ordinateur 1970 | 1,215 ms | 1,034 ms | 1,038 ms | 0,898 ms | 10,734 ms | ×1,59 |
+| Grande image | 2,803 ms | 2,600 ms | 0,705 ms | 2,057 ms | 6,008 ms | ×4,31 |
+| Paysage | 3,544 ms | 3,289 ms | 0,758 ms | 2,683 ms | 7,442 ms | ×4,86 |
+
+![Temps d'exécution OpenMP par image](graphiques/temps_openmp.png)
+
+**32 threads font mieux que 64 sur les 5 images**, en moyenne comme en médiane, alors que la machine était plus chargée. Le coût de départ est deux fois plus faible (environ 0,6 ms au lieu de 1,2 ms), et OpenMP devient plus rapide que le séquentiel dès Ordinateur 1970.
 
 Influence du nombre de threads, sur la grande image :
 
 ![Temps OpenMP selon le nombre de threads](graphiques/openmp_threads.png)
 
-| Threads | 1 | 2 | 4 | 8 | 64 |
-|---|---:|---:|---:|---:|---:|
-| Moyenne (ms) | 12,161 | 8,838 | 6,778 | 4,019 | 5,063 |
-| Médiane (ms) | 12,147 | 9,453 | 6,810 | 4,023 | 3,303 |
-| Accélération / 1 thread (moyenne) | ×1,00 | ×1,38 | ×1,79 | ×3,03 | ×2,40 |
+| Threads | 1 | 2 | 4 | 8 | 32 | 64 |
+|---|---:|---:|---:|---:|---:|---:|
+| Moyenne (ms) | 12,161 | 8,838 | 6,778 | 4,019 | 3,070 | 5,063 |
+| Médiane (ms) | 12,147 | 9,453 | 6,810 | 4,023 | 2,497 | 3,303 |
+| Accélération / 1 thread (moyenne) | ×1,00 | ×1,38 | ×1,79 | ×3,03 | ×3,96 | ×2,40 |
 
-Avec 1 thread, le temps est presque celui du séquentiel : OpenMP ne coûte alors presque rien. L'accélération reste loin de l'idéal, car les threads se partagent l'accès à la mémoire. En moyenne, **8 threads font mieux que 64**. Avec 64 threads la médiane est meilleure, mais les exécutions lentes font remonter la moyenne.
+Avec 1 thread, le temps est presque celui du séquentiel : OpenMP ne coûte alors presque rien. L'accélération reste loin de l'idéal, car les threads se partagent l'accès à la mémoire. **32 threads donnent le meilleur résultat**, mais le gain est faible par rapport à 8 threads : 4 fois plus de threads pour un temps réduit d'un quart. Passer à 64 threads fait perdre du temps, au point que la moyenne devient moins bonne qu'avec 8 threads.
 
 #### Pourquoi certaines exécutions à 64 threads sont lentes
 
@@ -222,18 +242,26 @@ Les temps à 64 threads forment deux groupes bien séparés. Pour la première c
 | Grande image | 3,15 ms | 13 sur 100 | 13,10 ms |
 | Grande image (test du nombre de threads) | 3,21 ms | 16 sur 100 | 13,29 ms |
 
+Chaque point ci-dessous est une exécution :
+
+![Les 100 exécutions OpenMP de chaque mesure](graphiques/openmp_dispersion.png)
+
+À 64 threads (rose), on voit un vide entre les exécutions rapides et celles au-dessus de 10 ms. Sur Ordinateur 1970 et Paysage, toutes sont au-dessus. À 32 threads (violet), une seule dépasse cette ligne.
+
 **Ce n'est pas le calcul qui ralentit.** Une exécution lente coûte environ 10 ms de plus, que l'image ait 49 000 ou 11 millions de pixels. Si le calcul ou la mémoire étaient en cause, le surcoût augmenterait avec la taille de l'image. C'est donc un temps d'attente.
 
 **L'explication la plus probable est que tous les cœurs logiques sont pris.** La machine a 64 cœurs logiques, et nous lançons 64 threads : il n'en reste aucun pour le système et les autres utilisateurs. Dès qu'un autre programme a besoin d'un cœur, un de nos threads est mis en pause. Or chaque `parallel for` se termine par une barrière : les 63 autres threads attendent le retardataire. Un seul thread interrompu suffit donc à ralentir toute l'exécution. Avec 4 ou 8 threads, il reste des cœurs libres, et aucune des 200 exécutions ne dépasse 7,5 ms.
 
 Cela expliquerait aussi la seconde campagne. La machine était plus chargée, et **les 100 exécutions** d'Ordinateur 1970 dépassent 10 ms, avec un minimum de 10,47 ms : l'attente, occasionnelle dans la première campagne, y est probablement devenue systématique.
 
+**Le test à 32 threads va dans le même sens.** La moitié des cœurs logiques reste libre pour les autres programmes, et les exécutions lentes disparaissent presque : 3 sur 600 dépassent 10 ms, contre 42 sur 400 à 64 threads pendant la première campagne. Pourtant, la machine était plus chargée. La charge seule ne suffit donc pas à ralentir OpenMP : il faut aussi que nos threads occupent tous les cœurs.
+
 Deux autres effets limitent le gain à 64 threads, même pour les exécutions rapides :
 
 - il n'y a que 32 cœurs physiques : au-delà de 32 threads, deux threads se partagent les unités de calcul d'un même cœur ;
 - il faut créer et synchroniser 64 threads, ce qui coûte environ 1,2 ms.
 
-Nos mesures montrent l'attente, mais pas directement sa cause : il faudrait relever les interruptions des threads, par exemple avec `perf sched`, pour la confirmer.
+Nos mesures rendent cette explication très probable, mais ne montrent pas directement les interruptions : il faudrait les relever, par exemple avec `perf sched`, pour la confirmer.
 
 ### CUDA
 
@@ -247,6 +275,8 @@ Avec 256 threads par bloc, copies comprises :
 | Grande image | 3,500 ms | 0,256 ms | 3,099 ms | 4,174 ms | ×3,45 |
 | Paysage | 9,880 ms | 1,646 ms | 6,068 ms | 13,529 ms | ×1,74 |
 
+![Temps d'exécution CUDA par image](graphiques/temps_cuda.png)
+
 Répartition du temps (moyennes en ms) :
 
 | Image | Copie CPU → GPU | Kernel min/max | Kernel étalement | Copie GPU → CPU | Part des copies |
@@ -256,6 +286,8 @@ Répartition du temps (moyennes en ms) :
 | Ordinateur 1970 | 2,294 | 0,017 | 0,010 | 0,507 | 99 % |
 | Grande image | 0,566 | 0,078 | 0,034 | 2,823 | 97 % |
 | Paysage | 4,083 | 0,104 | 0,048 | 5,646 | 98 % |
+
+![Part de chaque étape dans le temps CUDA](graphiques/cuda_repartition.png)
 
 - **Le calcul sur le GPU est extrêmement rapide** : 0,112 ms pour les 11 millions de pixels de la grande image, soit environ 108 fois moins que le séquentiel.
 - **Presque tout le temps passe dans les copies.** Le GPU n'est pas limité par le calcul mais par le transfert des données.
@@ -284,21 +316,34 @@ Temps moyens en ms, accélération par rapport au séquentiel entre parenthèses
 | AVX float | 0,006 (×9,8) | 0,042 (×8,0) | 0,468 (×4,1) | 3,515 (×3,4) | 5,212 (×3,3) |
 | AVX short | 0,003 (×18,2) | 0,021 (×16,1) | 0,145 (×13,3) | 1,793 (×6,7) | 3,401 (×5,1) |
 | AVX char | **0,002 (×28,0)** | **0,010 (×34,5)** | **0,065 (×29,8)** | **0,796 (×15,2)** | **1,621 (×10,6)** |
+| OpenMP (32 threads) \*\*\* | 0,641 (×0,09) | 0,705 (×0,48) | 1,215 (×1,59) | 2,803 (×4,31) | 3,544 (×4,86) |
 | OpenMP (64 threads) | 1,713 (×0,03) | 2,333 (×0,15) | 12,857 (×0,15) | 4,594 (×2,63) | 15,857 (×1,09) |
 | CUDA (copies comprises) | 0,059 (×0,94) | 0,151 (×2,24) | 2,829 (×0,68) | 3,500 (×3,45) | 9,880 (×1,74) |
 | CUDA (sans copies) \*\* | 0,011 (×4,9) | 0,014 (×23,9) | 0,028 (×69,3) | 0,112 (×108,0) | 0,152 (×113,5) |
 
-\* Mesures faites pendant la seconde campagne, machine plus chargée : OpenMP et CUDA y sont probablement désavantagés.
+\* Mesures faites pendant la seconde campagne, machine plus chargée : OpenMP (64 threads) et CUDA y sont probablement désavantagés.
 
 \*\* Temps des deux kernels seuls, pendant les mêmes exécutions. Ce n'est pas un traitement complet : l'image doit déjà être sur le GPU et le résultat y reste. Cette ligne montre la puissance de calcul du GPU, et le temps qu'on approcherait en enchaînant beaucoup de traitements sans ramener l'image.
 
-![Temps de calcul par version et par image](graphiques/comparaison_versions.png)
+\*\*\* Mesures faites deux jours plus tard, sur toutes les images, avec une machine encore plus chargée.
+
+### Temps d'exécution, de la version la plus rapide à la plus lente
+
+Ordinateur 1970 n'apparaît pas ici, car ses mesures OpenMP (64 threads) et CUDA ont été perturbées.
+
+![Temps d'exécution sur les petites images](graphiques/comparaison_petites.png)
+
+Sur les petites images, les trois versions AVX battent le séquentiel, alors qu'OpenMP est le plus lent : lancer les threads prend plus de temps que le calcul.
+
+![Temps d'exécution sur les grandes images](graphiques/comparaison_grandes.png)
+
+Sur les grandes images, le séquentiel devient le plus lent. OpenMP avec 32 threads passe devant AVX float et CUDA avec copies.
 
 ### Temps selon la taille de l'image
 
 ![Courbes des temps de calcul](graphiques/courbes_temps.png)
 
-Les échelles sont logarithmiques : chaque graduation verticale correspond à un temps 10 fois plus grand. Le séquentiel forme presque une droite, car son temps est proportionnel au nombre de pixels. Les trois versions AVX restent toujours en dessous. CUDA sans copies (tirets) est la courbe la plus plate : pour 309 fois plus de pixels, le temps n'est multiplié que par 13. OpenMP part de très haut à cause du coût des threads, et ne passe sous le séquentiel que sur les deux plus grandes images. Le pic d'OpenMP et de CUDA sur Ordinateur 1970 correspond aux mesures perturbées.
+Les échelles sont logarithmiques : chaque graduation verticale correspond à un temps 10 fois plus grand. Le séquentiel forme presque une droite, car son temps est proportionnel au nombre de pixels. Les trois versions AVX restent toujours en dessous. CUDA sans copies (tirets) est la courbe la plus plate : pour 309 fois plus de pixels, le temps n'est multiplié que par 13. OpenMP part de très haut à cause du coût des threads. Avec 64 threads, il ne passe sous le séquentiel que sur les deux plus grandes images ; avec 32 threads, il y arrive dès Ordinateur 1970. Le pic d'OpenMP (64 threads) et de CUDA sur Ordinateur 1970 correspond aux mesures perturbées.
 
 ### Accélération
 
@@ -316,13 +361,15 @@ Sans les copies, le GPU serait la solution la plus rapide à partir d'Ordinateur
 
 ![Temps triés sur la grande image](graphiques/courbes_stabilite.png)
 
-Les 100 exécutions sont triées de la plus rapide à la plus lente : plus la courbe est plate, plus la version est régulière. Le séquentiel est presque constant. OpenMP est comparable à CUDA et à AVX float dans environ 85 % des cas, puis ses temps montent brusquement au-dessus de 10 ms (voir [Pourquoi certaines exécutions à 64 threads sont lentes](#pourquoi-certaines-exécutions-à-64-threads-sont-lentes)). CUDA sans copies est presque parfaitement stable, entre 0,110 et 0,115 ms : l'irrégularité de CUDA vient donc des copies, pas du calcul.
+Les 100 exécutions sont triées de la plus rapide à la plus lente : plus la courbe est plate, plus la version est régulière. Le séquentiel est presque constant. Avec 64 threads, OpenMP est comparable à CUDA et à AVX float dans environ 85 % des cas, puis ses temps montent brusquement au-dessus de 10 ms (voir [Pourquoi certaines exécutions à 64 threads sont lentes](#pourquoi-certaines-exécutions-à-64-threads-sont-lentes)). Avec 32 threads, cette montée disparaît : le maximum est de 6 ms. CUDA sans copies est presque parfaitement stable, entre 0,110 et 0,115 ms : l'irrégularité de CUDA vient donc des copies, pas du calcul.
 
 ### Bilan
 
 **AVX char est la version la plus rapide sur toutes les images**, si on compte le traitement complet. Elle ne crée aucun thread et ne copie rien vers une autre mémoire : le gain est immédiat, même sur une très petite image.
 
-**OpenMP et CUDA ont un coût de départ**, la gestion des threads pour l'un et les copies pour l'autre. Il faut assez de pixels pour le rentabiliser. Sur la grande image, les deux deviennent 2,6 et 3,5 fois plus rapides que le séquentiel.
+**OpenMP et CUDA ont un coût de départ**, la gestion des threads pour l'un et les copies pour l'autre. Il faut assez de pixels pour le rentabiliser. Sur la grande image, OpenMP est 4,3 fois plus rapide que le séquentiel avec 32 threads (2,6 fois avec 64), et CUDA 3,5 fois.
+
+**Avec 32 threads, OpenMP dépasse CUDA (copies comprises) et AVX float sur les deux plus grandes images.** Il reste derrière AVX short et AVX char.
 
 **CUDA sans copies dépasse AVX char à partir d'Ordinateur 1970** : 2,3 fois plus rapide sur cette image, 7 fois sur la grande image et 11 fois sur Paysage. Sur les deux plus petites images, AVX char reste devant même sans compter les copies.
 
@@ -331,7 +378,7 @@ Les 100 exécutions sont triées de la plus rapide à la plus lente : plus la co
 | Méthode | Avantages | Inconvénients |
 |---|---|---|
 | AVX | Gain important dès les petites images, temps assez stables | Code plus difficile à écrire, dépend du processeur |
-| OpenMP | Très simple : quelques lignes ajoutées au code séquentiel | Inutile sur les petites images, sensible à la charge de la machine |
+| OpenMP | Très simple : quelques lignes ajoutées au code séquentiel | Inutile sur les petites images, nombre de threads à bien choisir |
 | CUDA | Puissance de calcul énorme | Copies coûteuses, matériel NVIDIA obligatoire |
 
 ---
@@ -340,7 +387,7 @@ Les 100 exécutions sont triées de la plus rapide à la plus lente : plus la co
 
 Pour le rehaussement de contraste, la meilleure solution est **AVX avec des `unsigned char`**, de 10 à 34 fois plus rapide que le séquentiel selon l'image. Choisir le plus petit type de données possible est ici essentiel : on traite plus de pixels par instruction et on lit moins de mémoire.
 
-OpenMP et CUDA ne deviennent intéressants que sur de grandes images. Utiliser plus de threads n'est pas toujours mieux : sur la grande image, 8 threads donnent une meilleure moyenne que 64. Pour CUDA, les kernels sont environ 100 fois plus rapides que le séquentiel, mais les copies représentent plus de 80 % du temps total.
+OpenMP et CUDA ne deviennent intéressants que sur de grandes images. Utiliser plus de threads n'est pas toujours mieux : 32 threads, un par cœur physique, battent 64 threads sur toutes les images, car il reste des cœurs libres pour les autres programmes. Pour CUDA, les kernels sont environ 100 fois plus rapides que le séquentiel, mais les copies représentent plus de 80 % du temps total.
 
 Ce TP montre que la puissance de calcul ne fait pas tout : **l'accès aux données limite souvent les performances**, que ce soit la mémoire centrale pour AVX et OpenMP, ou les copies pour CUDA.
 
@@ -348,4 +395,4 @@ Pour aller plus loin, on pourrait :
 
 - combiner AVX et OpenMP, pour que chaque thread traite plusieurs pixels par instruction ;
 - enchaîner plusieurs traitements sur le GPU, pour ne payer les copies qu'une seule fois ;
-- refaire les mesures d'Ordinateur 1970 et de Paysage sur une machine non partagée.
+- refaire toutes les mesures sur une machine non partagée.

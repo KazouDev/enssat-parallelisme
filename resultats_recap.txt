@@ -45,4 +45,4 @@ CUDA/results/cuda_grande                                   3.500355    0.255702 
 CUDA/results/cuda_img1                                     0.058872    0.002598    0.055296    0.072224
 CUDA/results/cuda_montagne                                 0.150981    0.014344    0.138144    0.277856
 CUDA/results/cuda_ordinateur                               2.829121    0.490607    0.596288    3.083552
-CUDA/results/cuda_paysage                                  7.206710    1.271539    4.425728   10.147712
+CUDA/results/cuda_paysage                                  9.880477    1.646152    6.068032   13.529057

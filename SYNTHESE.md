@@ -294,7 +294,9 @@ accélération par rapport au séquentiel entre parenthèses :
 | OpenMP | | | | | |
 | CUDA (copies comprises) | | | | | |
 
-![Temps par version](graphiques/comparaison_versions.png)
+![Temps par version, petites images](graphiques/comparaison_petites.png)
+
+![Temps par version, grandes images](graphiques/comparaison_grandes.png)
 
 Récapitulatif brut : [`resultats_recap.txt`](resultats_recap.txt).
 
