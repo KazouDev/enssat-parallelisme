@@ -1,0 +1,11 @@
+Test : omp32_ordinateur
+Commande : bin/omp bin/images/ordinateur.pgm
+Mesure : Temps de calcul
+Date : 2026-12-18 10:53:04
+Exécutions : 100
+
+Moyenne : 1.215426 ms
+Écart-type : 1.037889 ms
+Médiane : 1.034463 ms
+Minimum : 0.898359 ms
+Maximum : 10.733559 ms

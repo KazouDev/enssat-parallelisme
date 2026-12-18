@@ -1,0 +1,11 @@
+Test : omp32_grande
+Commande : bin/omp bin/images/grande.pgm
+Mesure : Temps de calcul
+Date : 2026-12-18 10:54:09
+Exécutions : 100
+
+Moyenne : 2.802950 ms
+Écart-type : 0.705124 ms
+Médiane : 2.600246 ms
+Minimum : 2.056638 ms
+Maximum : 6.007993 ms

@@ -19,6 +19,11 @@ RehaussementSSEAVX/results/machine_gpu/short_img1          0.003045    0.000140 
 RehaussementSSEAVX/results/machine_gpu/short_montagne      0.021091    0.003148    0.018918    0.033290
 RehaussementSSEAVX/results/machine_gpu/short_ordinateur    0.145434    0.009455    0.125748    0.179980
 RehaussementSSEAVX/results/machine_gpu/short_paysage       3.400884    0.348811    1.899428    3.906818
+OpenMP/results/machine_gpu/omp32_grande                    2.802950    0.705124    2.056638    6.007993
+OpenMP/results/machine_gpu/omp32_img1                      0.641336    0.497408    0.534202    5.539949
+OpenMP/results/machine_gpu/omp32_montagne                  0.705400    0.130236    0.601013    1.864019
+OpenMP/results/machine_gpu/omp32_ordinateur                1.215426    1.037889    0.898359   10.733559
+OpenMP/results/machine_gpu/omp32_paysage                   3.544433    0.757625    2.683059    7.442106
 OpenMP/results/machine_gpu/omp_grande                      4.594157    3.340339    2.611013   15.638773
 OpenMP/results/machine_gpu/omp_img1                        1.713296    2.318404    1.179194   16.107233
 OpenMP/results/machine_gpu/omp_montagne                    2.333389    3.393329    1.162667   17.044918
@@ -26,6 +31,7 @@ OpenMP/results/machine_gpu/omp_ordinateur                 12.857122    2.322370 
 OpenMP/results/machine_gpu/omp_paysage                    15.857190    3.130969   12.671283   25.080430
 OpenMP/results/machine_gpu/threads_1                      12.161012    0.072670   12.116586   12.802729
 OpenMP/results/machine_gpu/threads_2                       8.837886    2.439088    6.208650   12.239646
+OpenMP/results/machine_gpu/threads_32                      3.070087    1.677323    2.044661   11.690999
 OpenMP/results/machine_gpu/threads_4                       6.777910    0.455793    3.541168    7.410682
 OpenMP/results/machine_gpu/threads_64                      5.063200    3.798938    2.585473   16.476799
 OpenMP/results/machine_gpu/threads_8                       4.018809    0.311605    2.938818    4.712926
@@ -39,4 +45,4 @@ CUDA/results/cuda_grande                                   3.500355    0.255702 
 CUDA/results/cuda_img1                                     0.058872    0.002598    0.055296    0.072224
 CUDA/results/cuda_montagne                                 0.150981    0.014344    0.138144    0.277856
 CUDA/results/cuda_ordinateur                               2.829121    0.490607    0.596288    3.083552
-CUDA/results/cuda_paysage                                  9.880477    1.646152    6.068032   13.529057
+CUDA/results/cuda_paysage                                  7.206710    1.271539    4.425728   10.147712

@@ -1,0 +1,11 @@
+Test : omp32_paysage
+Commande : bin/omp bin/images/paysage.pgm
+Mesure : Temps de calcul
+Date : 2026-12-18 10:53:06
+Exécutions : 100
+
+Moyenne : 3.544433 ms
+Écart-type : 0.757625 ms
+Médiane : 3.288504 ms
+Minimum : 2.683059 ms
+Maximum : 7.442106 ms

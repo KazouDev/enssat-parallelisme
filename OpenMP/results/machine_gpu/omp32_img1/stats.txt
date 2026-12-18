@@ -1,0 +1,11 @@
+Test : omp32_img1
+Commande : bin/omp bin/images/img1.pgm
+Mesure : Temps de calcul
+Date : 2026-12-18 10:52:49
+Exécutions : 100
+
+Moyenne : 0.641336 ms
+Écart-type : 0.497408 ms
+Médiane : 0.583811 ms
+Minimum : 0.534202 ms
+Maximum : 5.539949 ms
