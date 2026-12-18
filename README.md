@@ -85,6 +85,7 @@ Pour mesurer seulement certaines images, en gardant les résultats d'une campagn
 
 ```bash
 ./run_tests.sh ordinateur paysage
+./run_tests.sh threads_32        # seulement OpenMP avec 32 threads, sur toutes les images
 ```
 
 Une fois terminé :

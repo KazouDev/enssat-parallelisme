@@ -27,9 +27,13 @@ VERSIONS = [
     ("AVX float", AVX, "float"),
     ("AVX short", AVX, "short"),
     ("AVX char", AVX, "char"),
-    ("OpenMP", OMP, "omp"),
+    ("OpenMP (64 threads)", OMP, "omp"),
     ("CUDA (copies comprises)", CUDA, "cuda"),
+    ("CUDA (sans copies)", CUDA, "cuda"),    # mêmes exécutions, kernels seuls
 ]
+# OpenMP à 32 threads : seulement si toutes les images ont été mesurées
+if all((OMP / f"omp32_{cle}" / "stats.txt").exists() for cle, _ in IMAGES):
+    VERSIONS.insert(4, ("OpenMP (32 threads)", OMP, "omp32"))
 
 BLEU, ENCRE, GRIS, GRILLE = "#257de0", "#191919", "#666666", "#e7e7e7"
 
@@ -37,6 +41,14 @@ BLEU, ENCRE, GRIS, GRILLE = "#257de0", "#191919", "#666666", "#e7e7e7"
 def temps(dossier):
     with open(dossier / f"{dossier.name}.csv", newline="") as f:
         return [float(ligne["Temps (ms)"]) for ligne in csv.DictReader(f)]
+
+
+def temps_version(nom, dossier):
+    """Temps de chaque exécution ; sans copies, on ne garde que les kernels."""
+    if nom != "CUDA (sans copies)":
+        return temps(dossier)
+    with open(dossier / "detail.csv", newline="") as f:
+        return [float(ligne["Kernels seuls"]) for ligne in csv.DictReader(f)]
 
 
 def moyenne(dossier):
@@ -70,7 +82,7 @@ def tableau_stats(dossier, prefixe):
     return tableau(["Image", "Exécutions", "Moyenne", "Écart-type", "Min", "Max"], lignes)
 
 
-moyennes = {(nom, cle): moyenne(dossier / f"{prefixe}_{cle}")
+moyennes = {(nom, cle): statistics.mean(temps_version(nom, dossier / f"{prefixe}_{cle}"))
             for nom, dossier, prefixe in VERSIONS for cle, _ in IMAGES}
 
 
@@ -130,7 +142,7 @@ entre parenthèses, l'accélération par rapport au séquentiel (×2 = deux fois
 {tableau_versions(["Séquentiel", "AVX float", "AVX short", "AVX char"])}
 ## Résultats OpenMP
 
-{tableau_versions(["Séquentiel", "OpenMP"])}
+{tableau_versions([nom for nom, _, _ in VERSIONS if nom == "Séquentiel" or nom.startswith("OpenMP")])}
 Influence du nombre de threads (grande image) :
 
 {tableau(["Threads"] + [str(n) for n, _ in threads],
@@ -176,7 +188,7 @@ fig, grille = plt.subplots(rangees, 3, figsize=(14, 4.2 * rangees), sharey=True,
 axes = grille.flatten()
 for ax in axes[len(IMAGES):]:
     ax.axis("off")
-noms = [nom.split(" (")[0] for nom, _, _ in VERSIONS]
+noms = [nom.replace(" (", "\n(") for nom, _, _ in VERSIONS]
 for ax, (cle, titre) in zip(axes, IMAGES):
     valeurs = [moyennes[nom, cle] for nom, _, _ in VERSIONS]
     barres = ax.barh(noms, valeurs, color=BLEU, height=0.55)
@@ -186,7 +198,7 @@ for ax, (cle, titre) in zip(axes, IMAGES):
     ax.set_xlabel("Temps moyen (ms)")
     habiller(ax, "x")
 axes[0].invert_yaxis()
-fig.suptitle("Temps de calcul par version (CUDA : copies comprises)")
+fig.suptitle("Temps de calcul par version")
 fig.tight_layout()
 fig.savefig(dossier_png / "comparaison_versions.png", dpi=150)
 
@@ -210,3 +222,106 @@ ax.set_title("CUDA : influence de la taille des blocs (grande image)")
 habiller(ax, "y")
 fig.tight_layout()
 fig.savefig(dossier_png / "cuda_blocs.png", dpi=150)
+
+# ------------------------------------------- courbes de comparaison des versions
+from matplotlib.ticker import FuncFormatter, NullFormatter
+
+PIXELS = {"img1": 221 * 221, "montagne": 640 * 480, "ordinateur": 1316 * 1344,
+          "grande": 3840 * 2880, "paysage": 5177 * 2912}
+# Une couleur fixe par version, la même sur tous les graphiques
+COULEURS = {"Séquentiel": "#257de0", "AVX float": "#f47230", "AVX short": "#00b894", "AVX char": "#f2a600",
+            "OpenMP (32 threads)": "#8e44ad", "OpenMP (64 threads)": "#ee7fac",
+            "CUDA (copies comprises)": "#008a17", "CUDA (sans copies)": "#008a17"}
+# CUDA sans copies : même couleur que CUDA, en tirets
+TRAITS = {"CUDA (sans copies)": "--"}
+cles = [cle for cle, _ in IMAGES]
+pixels = [PIXELS[cle] for cle in cles]
+
+
+def nombre(x, _=None):
+    return f"{x:g}".replace(".", ",")
+
+
+def axe_images(ax):
+    """Axe des x : taille de l'image, une graduation par image mesurée."""
+    ax.set_xscale("log")
+    ax.set_xticks(pixels, [f"{nom}\n{PIXELS[cle] / 1e6:.2f} M".replace(".", ",") for cle, nom in IMAGES], fontsize=8)
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.tick_params(axis="x", which="minor", length=0)
+    # Les deux plus grandes images sont proches : on décale la dernière étiquette
+    if cles[-2:] == ["grande", "paysage"]:
+        ax.get_xticklabels()[-1].set_horizontalalignment("left")
+        ax.get_xticklabels()[-2].set_horizontalalignment("right")
+    ax.set_xlabel("Image et nombre de pixels (millions), échelle logarithmique")
+
+
+def finir(fig, ax, nom, titre, ordonnee, legende=True):
+    ax.set_title(titre)
+    ax.set_ylabel(ordonnee)
+    habiller(ax, "y")
+    if legende:
+        ax.legend(frameon=False, handlelength=4, loc="center left", bbox_to_anchor=(1.01, 0.5))
+    fig.tight_layout()
+    fig.savefig(dossier_png / nom, dpi=150)
+
+
+def courbe(ax, ys, nom, couleur, **options):
+    ax.plot(pixels, ys, color=couleur, marker="o", markersize=7, linewidth=2,
+            markeredgecolor="white", label=nom, **options)
+
+
+# 1. Temps selon la taille de l'image
+fig, ax = plt.subplots(figsize=(10, 5.5))
+for nom, _, _ in VERSIONS:
+    courbe(ax, [moyennes[nom, c] for c in cles], nom, COULEURS[nom], linestyle=TRAITS.get(nom, "-"))
+ax.set_yscale("log")
+ax.yaxis.set_major_formatter(FuncFormatter(nombre))
+axe_images(ax)
+finir(fig, ax, "courbes_temps.png", "Temps de calcul selon la taille de l'image",
+      "Temps moyen (ms), échelle logarithmique")
+
+# 2. Accélération selon la taille de l'image
+fig, ax = plt.subplots(figsize=(10, 5.5))
+for nom, _, _ in VERSIONS[1:]:
+    courbe(ax, [moyennes["Séquentiel", c] / moyennes[nom, c] for c in cles], nom, COULEURS[nom],
+           linestyle=TRAITS.get(nom, "-"))
+ax.axhline(1, color=GRIS, linestyle="--", linewidth=1.5, label="Séquentiel (×1)")
+ax.set_yscale("log")
+ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: "×" + nombre(x)))
+axe_images(ax)
+finir(fig, ax, "courbes_acceleration.png", "Accélération par rapport au séquentiel",
+      "Accélération, échelle logarithmique")
+
+# 3. AVX : accélération mesurée et nombre de pixels par instruction
+fig, ax = plt.subplots(figsize=(10, 5.5))
+for nom, largeur in (("AVX float", 8), ("AVX short", 16), ("AVX char", 32)):
+    courbe(ax, [moyennes["Séquentiel", c] / moyennes[nom, c] for c in cles], nom, COULEURS[nom])
+    ax.axhline(largeur, color=COULEURS[nom], linestyle="--", linewidth=1.2,
+               label=f"{largeur} pixels par instruction")
+ax.set_ylim(0)
+ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: "×" + nombre(x)))
+axe_images(ax)
+finir(fig, ax, "courbes_avx.png", "AVX : accélération selon le type de données", "Accélération")
+
+# 4. CUDA : copies et calcul, comparés au séquentiel et à AVX char
+fig, ax = plt.subplots(figsize=(10, 5.5))
+courbe(ax, [moyennes["Séquentiel", c] for c in cles], "Séquentiel", COULEURS["Séquentiel"])
+courbe(ax, [moyennes["AVX char", c] for c in cles], "AVX char", COULEURS["AVX char"])
+vert = COULEURS["CUDA (copies comprises)"]
+courbe(ax, [moyennes["CUDA (copies comprises)", c] for c in cles], "CUDA (copies comprises)", vert)
+courbe(ax, [moyennes["CUDA (sans copies)", c] for c in cles], "CUDA (sans copies)", vert, linestyle="--")
+ax.set_yscale("log")
+ax.yaxis.set_major_formatter(FuncFormatter(nombre))
+axe_images(ax)
+finir(fig, ax, "courbes_cuda_copies.png", "CUDA : effet des copies sur le temps total",
+      "Temps moyen (ms), échelle logarithmique")
+
+# 5. Stabilité : les exécutions triées de la plus rapide à la plus lente
+fig, ax = plt.subplots(figsize=(10, 5.5))
+for nom, dossier, prefixe in VERSIONS:
+    t = sorted(temps_version(nom, dossier / f"{prefixe}_grande"))
+    ax.plot([100 * (i + 1) / len(t) for i in range(len(t))], t, color=COULEURS[nom], linewidth=2,
+            linestyle=TRAITS.get(nom, "-"), label=nom)
+ax.set_ylim(0)
+ax.set_xlabel("Exécutions, de la plus rapide à la plus lente (%)")
+finir(fig, ax, "courbes_stabilite.png", "Stabilité des temps sur la grande image", "Temps (ms)")

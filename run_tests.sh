@@ -9,6 +9,8 @@
 #   ./run_tests.sh ordinateur paysage
 #                             # complète une campagne déjà faite : ne mesure que
 #                             # ces images, garde tous les autres résultats
+#   ./run_tests.sh threads_32 # idem, mais ne mesure qu'OpenMP avec 32 threads,
+#                             # sur toutes les images
 #
 # Images : img1 montagne ordinateur grande paysage
 #
@@ -32,10 +34,18 @@ DATE=$(date +%Y%m%d_%H%M%S)
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
 
 TOUTES="img1 montagne ordinateur grande paysage"
-IMAGES="${*:-$TOUTES}"
-for nom in $IMAGES; do
-    case " $TOUTES " in *" $nom "*) ;; *) erreur "image inconnue : $nom (choix : $TOUTES)" ;; esac
+IMAGES=""
+THREADS=""
+THREADS_IMAGES=""    # nombres de threads mesurés sur toutes les images (en plus du défaut)
+for nom in ${*:-$TOUTES}; do
+    if [[ "$nom" =~ ^threads_([1-9][0-9]*)$ ]]; then THREADS="$THREADS ${BASH_REMATCH[1]}"; THREADS_IMAGES=$THREADS; continue; fi
+    case " $TOUTES " in *" $nom "*) ;; *) erreur "image inconnue : $nom (choix : $TOUTES, ou threads_<n>)" ;; esac
+    IMAGES="$IMAGES $nom"
 done
+if [ $# -eq 0 ]; then    # campagne complète : 1, 2, 4... jusqu'au nombre de cœurs logiques
+    THREADS=$(for x in 1 2 4 8 32 "$(nproc)"; do [ "$x" -gt "$(nproc)" ] || echo "$x"; done | sort -nu)
+    [ "$(nproc)" -le 32 ] || THREADS_IMAGES=32
+fi
 if [ $# -gt 0 ] && [ ! -f TP1/results/machine_gpu/seq_grande/stats.txt ]; then
     erreur "pas de campagne à compléter ici : lance d'abord ./run_tests.sh sans argument"
 fi
@@ -124,12 +134,19 @@ for nom in $IMAGES; do
     $BENCH -i "bin/cuda $img" -o CUDA/results -t cuda_$nom
 done
 
-if [ $# -eq 0 ]; then    # campagne complète seulement
+for t in $THREADS_IMAGES; do
+    echo "===== OpenMP : $t threads (toutes les images) ====="
+    for nom in $TOUTES; do
+        OMP_NUM_THREADS=$t $BENCH -i "bin/omp bin/images/$nom.pgm" -o OpenMP/results/machine_gpu -t omp${t}_$nom
+    done
+done
+
 echo "===== OpenMP : nombre de threads (grande image) ====="
-for t in $(for x in 1 2 4 8 "$(nproc)"; do [ "$x" -gt "$(nproc)" ] || echo "$x"; done | sort -nu); do
+for t in $THREADS; do
     OMP_NUM_THREADS=$t $BENCH -i "bin/omp $GRANDE" -o OpenMP/results/machine_gpu -t threads_$t
 done
 
+if [ $# -eq 0 ]; then    # campagne complète seulement
 echo "===== CUDA : threads par bloc (grande image) ====="
 for t in 32 64 128 256 512 1024; do
     $BENCH -i "bin/cuda $GRANDE $t" -o CUDA/results -t blocs_$t
